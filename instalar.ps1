@@ -243,7 +243,7 @@ if ($DesdeExe) {
   # Leer datos del archivo temporal que escribe el instalador Inno Setup
   $setupTmp = if ($Carpeta) { "$Carpeta\data\setup.tmp" } else { 'C:\pulso\data\setup.tmp' }
   if (Test-Path $setupTmp) {
-    foreach ($linea in Get-Content $setupTmp) {
+    foreach ($linea in (Get-Content $setupTmp -Encoding Unicode)) {
       $k, $v = $linea -split '=', 2
       switch ($k) {
         'PULSO_CLINICA' { $NombreClinica = $v }
@@ -252,6 +252,7 @@ if ($DesdeExe) {
         'PULSO_DEMO'    { $Demo          = $v }
         'PULSO_RED'     { $Red           = $v }
         'ADMIN_USUARIO'  { $AdminUsuario  = $v }
+        'ADMIN_NOMBRE'   { $AdminNombre   = $v }
         'ADMIN_PASSWORD' { $AdminPassword = $v }
       }
     }
