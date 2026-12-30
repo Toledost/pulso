@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primario: #2563eb;
+  --color-primario-oscuro: #1d4ed8;
+  --color-peligro: #dc2626;
+  --color-ok: #16a34a;
+  --color-alerta: #d97706;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background-color: #f8fafc;
+  color: #1e293b;
+}
+
+/* Tablas responsive */
+@media (max-width: 1023px) {
+  table.fichas thead { display: none; }
+  table.fichas tr {
+    display: block;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+    background: white;
+  }
+  table.fichas td {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.25rem 0;
+    border: none;
+  }
+  table.fichas td::before {
+    content: attr(data-t);
+    font-weight: 600;
+    color: #64748b;
+    margin-right: 1rem;
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,20 @@
+import { iniciarDb } from './db/conexion.js';
+import { cargarConfig } from './config.js';
+import { crearApp } from './app.js';
+import { registrarInstancia } from './instancia.js';
+
+const config = cargarConfig();
+
+iniciarDb(config).then(db => {
+  const instancia = registrarInstancia(config);
+  const app = crearApp({ db, config, instancia });
+  app.listen(config.puerto, config.host, () => {
+    console.log(`[pulso] Servidor corriendo en http://${config.host}:${config.puerto}`);
+    console.log(`[pulso] Modo: ${config.demo ? 'DEMO' : 'REAL'}`);
+  });
+  process.on('SIGTERM', () => { instancia.borrar(); process.exit(0); });
+  process.on('SIGINT',  () => { instancia.borrar(); process.exit(0); });
+}).catch(err => {
+  console.error('[pulso] Error al iniciar:', err);
+  process.exit(1);
+});
