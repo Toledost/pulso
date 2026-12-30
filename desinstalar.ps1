@@ -44,6 +44,7 @@ try {
     Write-Host "Datos guardados en $destino" -ForegroundColor Green
   }
 
+  Set-Location $env:USERPROFILE
   Remove-Accesos $Carpeta
   $registro = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pulso'
   if ((Get-ItemProperty $registro -ErrorAction SilentlyContinue).InstallLocation -ieq $Carpeta) { Remove-Item $registro }
