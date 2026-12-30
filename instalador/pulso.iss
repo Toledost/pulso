@@ -68,6 +68,11 @@ Type: filesandordirs; Name: "{app}\frontend\node_modules"
 Name: "{userdesktop}\{#AppName}";       Filename: "{app}\iniciar.bat"; WorkingDir: "{app}"
 Name: "{userstartup}\{#AppName}";       Filename: "{app}\iniciar.bat"; WorkingDir: "{app}"
 
+[Run]
+Filename: "{cmd}"; Parameters: "/c ""{app}\iniciar.bat"""; \
+  WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent; \
+  Description: "Abrir {#AppName} ahora"
+
 [Code]
 var
   PaginaNegocio:  TInputQueryWizardPage;
