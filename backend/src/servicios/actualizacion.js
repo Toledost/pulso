@@ -93,25 +93,28 @@ async function preparar(config, versionNueva) {
     console.log('[actualizacion] Instalando...');
 
     // detached: tiene que seguir vivo cuando apague este servidor.
+    // El instalador abre su propio log; no le pasamos el fd nuestro (se cierra en finally).
     const instalador = path.join(import.meta.dirname, '..', 'instalarActualizacion.js');
-    await correr(process.execPath, [instalador, RAIZ, temporal], { log, cwd: RAIZ, detached: true, env });
+    const hijo = spawn(process.execPath, [instalador, RAIZ, temporal], {
+      cwd: RAIZ, env, detached: true, windowsHide: true, stdio: 'ignore',
+    });
+    hijo.unref();
 
     // Si el instalador hizo su trabajo, este proceso ya no existe.
+    await new Promise(r => setTimeout(r, 60_000));
     throw new Error('El instalador terminó sin reiniciar Pulso');
   } finally {
     fs.closeSync(log);
   }
 }
 
-function correr(programa, args, { log, detached, ...opciones }) {
+function correr(programa, args, { log, ...opciones }) {
   return new Promise((ok, fallo) => {
     const hijo = spawn(programa, args, {
       ...opciones,
       windowsHide: true,
       stdio: ['ignore', log, log],
-      ...(detached ? { detached: true } : {}),
     });
-    if (detached) hijo.unref();
     hijo.on('error', fallo);
     hijo.on('exit', codigo => codigo === 0 ? ok() : fallo(new Error(`${programa} terminó con código ${codigo}`)));
   });

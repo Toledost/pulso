@@ -31,9 +31,9 @@ async function main() {
     process.exit(r.status ?? 1);
   }
 
-  // Iniciar servidor nuevo
-  spawn(nodeBin, ['backend\\src\\lanzar.js'], {
-    cwd: destino, detached: true, windowsHide: true, stdio: 'ignore',
+  // Iniciar servidor nuevo via iniciar.bat (mismo mecanismo que el icono del escritorio)
+  spawn('cmd', ['/c', 'iniciar.bat', '--sin-navegador'], {
+    cwd: destino, detached: true, stdio: 'ignore',
   }).unref();
 }
 
