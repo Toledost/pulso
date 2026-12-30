@@ -6,6 +6,9 @@ param(
   [string]$Carpeta,
   [string]$NombreClinica,
   [string]$ClaveSoporte,
+  [string]$AdminUsuario,
+  [string]$AdminNombre,
+  [string]$AdminPassword,
   [string]$Backup,
   [ValidateSet('', 's', 'n')][string]$Demo,
   [ValidateSet('', 's', 'n')][string]$Red,
@@ -45,6 +48,25 @@ function Read-Clave {
       Write-Host 'No coinciden.' -ForegroundColor Yellow
       $clave = $null
     }
+  }
+}
+
+function Read-ClaveAdmin {
+  if ($AdminPassword) {
+    if ($AdminPassword.Length -ge 8) { return $AdminPassword }
+    if ($SinPreguntas) { return 'cambiar-esto' }
+    Write-Host 'La clave del admin debe tener al menos 8 caracteres.' -ForegroundColor Yellow
+  }
+  if ($SinPreguntas) { return 'cambiar-esto' }
+  while ($true) {
+    $segura = Read-Host 'Clave del admin (minimo 8 caracteres)' -AsSecureString
+    $clave = (New-Object Net.NetworkCredential('', $segura)).Password
+    if ($clave.Length -lt 8) { Write-Host 'Tiene que tener al menos 8 caracteres.' -ForegroundColor Yellow; continue }
+    $otra = Read-Host 'Repetila' -AsSecureString
+    if ($clave -cne (New-Object Net.NetworkCredential('', $otra)).Password) {
+      Write-Host 'No coinciden.' -ForegroundColor Yellow; continue
+    }
+    return $clave
   }
 }
 
@@ -107,8 +129,11 @@ function New-Configuracion($destino) {
   if (Test-Path data\pulso.db) {
     Write-Host 'Ya hay una base con datos: se conservan sus nombres y claves.'
   } else {
-    $c.clinica = Read-Dato 'Nombre de la clinica' $NombreClinica ''
-    $c.clave = Read-Clave
+    $c.clinica       = Read-Dato 'Nombre de la clinica' $NombreClinica ''
+    $c.clave         = Read-Clave
+    $c.adminUsuario  = Read-Dato 'Usuario del admin de la clinica (ej. admin)' $AdminUsuario 'admin'
+    $c.adminNombre   = Read-Dato 'Nombre completo del admin' $AdminNombre ''
+    $c.adminPassword = Read-ClaveAdmin
   }
   $c += @{
     backup = Read-Dato 'Carpeta extra para copias de seguridad, ej. E:\backups (vacio = ninguna)' $Backup ''
@@ -124,10 +149,13 @@ function New-Configuracion($destino) {
     "BACKUP_DIR_EXTRA='$($c.backup)'"
     "NOMBRE_CLINICA='$($c.clinica)'"
   )
-  # La clave no se escribe en el .env: solo se usa ahora para crear las bases.
+  # Las claves no se escriben en el .env: solo se usan ahora para crear las bases.
   $env:SOPORTE_USUARIO = 'soporte'
   $env:SOPORTE_PASSWORD = $c.clave
   $env:NOMBRE_CLINICA = $c.clinica
+  $env:ADMIN_USUARIO  = $c.adminUsuario
+  $env:ADMIN_NOMBRE   = $c.adminNombre
+  $env:ADMIN_PASSWORD = $c.adminPassword
   try {
     foreach ($modo in 'false', 'true') {
       $env:DEMO = $modo
@@ -136,7 +164,7 @@ function New-Configuracion($destino) {
       }
     }
   } finally {
-    Remove-Item Env:SOPORTE_USUARIO, Env:SOPORTE_PASSWORD, Env:NOMBRE_CLINICA, Env:DEMO -ErrorAction SilentlyContinue
+    Remove-Item Env:SOPORTE_USUARIO, Env:SOPORTE_PASSWORD, Env:NOMBRE_CLINICA, Env:DEMO, Env:ADMIN_USUARIO, Env:ADMIN_NOMBRE, Env:ADMIN_PASSWORD -ErrorAction SilentlyContinue
   }
   # El .env va al final: si algo fallo antes, la proxima corrida vuelve a preguntar.
   [IO.File]::WriteAllLines("$destino\.env", [string[]]$lineas)
@@ -223,6 +251,8 @@ if ($DesdeExe) {
         'PULSO_BACKUP'  { $Backup        = $v }
         'PULSO_DEMO'    { $Demo          = $v }
         'PULSO_RED'     { $Red           = $v }
+        'ADMIN_USUARIO'  { $AdminUsuario  = $v }
+        'ADMIN_PASSWORD' { $AdminPassword = $v }
       }
     }
     Remove-Item $setupTmp -Force -ErrorAction SilentlyContinue

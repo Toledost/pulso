@@ -168,11 +168,13 @@ begin
   // Escribir datos a archivo temporal que lee instalar.ps1 -DesdeExe
   ForceDirectories(ExpandConstant('{app}\data'));
   ArchivoSetup := ExpandConstant('{app}\data\setup.tmp');
-  SetArrayLength(Lineas, 5);
+  SetArrayLength(Lineas, 7);
   Lineas[0] := 'PULSO_CLINICA=' + Clinica;
   Lineas[1] := 'PULSO_CLAVE=' + Clave;
   Lineas[2] := 'PULSO_BACKUP=' + Backup;
   Lineas[3] := 'PULSO_DEMO=' + Demo;
   Lineas[4] := 'PULSO_RED=' + Red;
+  Lineas[5] := 'ADMIN_USUARIO=' + ExpandConstant('{param:ADMIN_USUARIO|admin}');
+  Lineas[6] := 'ADMIN_PASSWORD=' + ExpandConstant('{param:ADMIN_PASSWORD|cambiar-esto}');
   SaveStringsToFile(ArchivoSetup, Lineas, False);
 end;

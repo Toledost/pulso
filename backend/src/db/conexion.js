@@ -64,6 +64,17 @@ async function seedear(db, config) {
   db.prepare(`INSERT INTO usuarios (nombre, usuario, password_hash, rol, debe_cambiar_pin)
     VALUES (?, ?, ?, 'superadmin', ?)`).run('Soporte', config.soporteUsuario, hash, debeCambiar);
 
+  // Si el instalador paso un admin inicial, crearlo
+  const adminUsuario  = process.env.ADMIN_USUARIO?.trim();
+  const adminPassword = process.env.ADMIN_PASSWORD?.trim();
+  const adminNombre   = process.env.ADMIN_NOMBRE?.trim() || adminUsuario;
+  if (adminUsuario && adminPassword) {
+    const hashAdmin = await hashear(adminPassword);
+    db.prepare(`INSERT INTO usuarios (nombre, usuario, password_hash, rol, debe_cambiar_pin)
+      VALUES (?, ?, ?, 'admin', 0)`).run(adminNombre, adminUsuario, hashAdmin);
+    console.log('[db] Usuario admin inicial creado');
+  }
+
   console.log('[db] Seed inicial aplicado');
 }
 
