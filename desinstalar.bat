@@ -1,4 +1,4 @@
 @echo off
-cd /d "%~dp0"
 set PULSO_CARPETA=%~dp0
-powershell -ExecutionPolicy Bypass -File "%~dp0desinstalar.ps1"
+cd /d "%USERPROFILE%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%PULSO_CARPETA%desinstalar.ps1" -Carpeta "%PULSO_CARPETA%"

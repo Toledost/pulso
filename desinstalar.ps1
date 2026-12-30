@@ -30,6 +30,7 @@ try {
 
   Push-Location $Carpeta
   try { node backend\src\lanzar.js --detener | Out-Host } finally { Pop-Location }
+  Start-Sleep -Seconds 2
 
   if (Test-Path "$Carpeta\data") {
     $destino = Join-Path $Respaldo "Pulso-datos-$(Get-Date -Format 'yyyy-MM-dd_HHmmss')"
