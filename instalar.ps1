@@ -240,33 +240,15 @@ $ProgressPreference = 'SilentlyContinue'
 if ($DesdeApp) { $SinPreguntas = $SinAbrir = $true }
 if ($DesdeExe) {
   $SinPreguntas = $SinAbrir = $true
-  # Leer datos del archivo temporal que escribe el instalador Inno Setup
-  $setupTmp = if ($Carpeta) { "$Carpeta\data\setup.tmp" } else { 'C:\pulso\data\setup.tmp' }
-  if (Test-Path $setupTmp) {
-    # Leer como bytes para manejar cualquier BOM (UTF-8, UTF-16 LE/BE)
-    $bytes = [IO.File]::ReadAllBytes($setupTmp)
-    $contenido = if ($bytes.Length -ge 2 -and $bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE) {
-      [Text.Encoding]::Unicode.GetString($bytes, 2, $bytes.Length - 2)
-    } elseif ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
-      [Text.Encoding]::UTF8.GetString($bytes, 3, $bytes.Length - 3)
-    } else {
-      [Text.Encoding]::UTF8.GetString($bytes)
-    }
-    foreach ($linea in ($contenido -split "`r?`n")) {
-      $k, $v = $linea -split '=', 2
-      switch ($k) {
-        'PULSO_CLINICA' { $NombreClinica = $v }
-        'PULSO_CLAVE'   { $ClaveSoporte  = $v }
-        'PULSO_BACKUP'  { $Backup        = $v }
-        'PULSO_DEMO'    { $Demo          = $v }
-        'PULSO_RED'     { $Red           = $v }
-        'ADMIN_USUARIO'  { $AdminUsuario  = $v }
-        'ADMIN_NOMBRE'   { $AdminNombre   = $v }
-        'ADMIN_PASSWORD' { $AdminPassword = $v }
-      }
-    }
-    Remove-Item $setupTmp -Force -ErrorAction SilentlyContinue
-  }
+  # Leer datos que Inno Setup paso como variables de entorno (SetEnvironmentVariableW)
+  if ($env:PULSO_CLINICA)       { $NombreClinica = $env:PULSO_CLINICA }
+  if ($env:PULSO_CLAVE)         { $ClaveSoporte  = $env:PULSO_CLAVE }
+  if ($env:PULSO_BACKUP)        { $Backup        = $env:PULSO_BACKUP }
+  if ($env:PULSO_DEMO)          { $Demo          = $env:PULSO_DEMO }
+  if ($env:PULSO_RED)           { $Red           = $env:PULSO_RED }
+  if ($env:PULSO_ADMIN_USUARIO) { $AdminUsuario  = $env:PULSO_ADMIN_USUARIO }
+  if ($env:PULSO_ADMIN_NOMBRE)  { $AdminNombre   = $env:PULSO_ADMIN_NOMBRE }
+  if ($env:PULSO_ADMIN_PASSWORD){ $AdminPassword = $env:PULSO_ADMIN_PASSWORD }
 }
 $logDir = if ($Carpeta) { "$Carpeta\data" } else { 'C:\pulso\data' }
 if ($DesdeExe -or $DesdeApp) {

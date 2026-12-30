@@ -68,14 +68,6 @@ Type: filesandordirs; Name: "{app}\frontend\node_modules"
 Name: "{userdesktop}\{#AppName}";       Filename: "{app}\iniciar.bat"; WorkingDir: "{app}"
 Name: "{userstartup}\{#AppName}";       Filename: "{app}\iniciar.bat"; WorkingDir: "{app}"
 
-[Run]
-Filename: "{app}\instalar.bat"; Parameters: "-DesdeExe"; \
-  WorkingDir: "{app}"; Flags: runhidden waituntilterminated; \
-  StatusMsg: "Configurando {#AppName}..."
-Filename: "{app}\iniciar.bat"; \
-  WorkingDir: "{app}"; Flags: shellexec nowait postinstall skipifsilent; \
-  Description: "Abrir {#AppName} ahora"
-
 [Code]
 var
   PaginaNegocio:  TInputQueryWizardPage;
@@ -84,6 +76,15 @@ var
   PaginaBackup:   TInputQueryWizardPage;
   PaginaOpciones: TInputOptionWizardPage;
   EsPrimeraVez:   Boolean;
+  Fallo:          Boolean;
+
+function SetEnvironmentVariable(Nombre, Valor: String): Boolean;
+  external 'SetEnvironmentVariableW@kernel32.dll stdcall';
+
+function SiNo(Valor: Boolean): String;
+begin
+  if Valor then Result := 's' else Result := 'n';
+end;
 
 procedure InitializeWizard;
 var
@@ -121,6 +122,18 @@ begin
       'Opciones', '', '', False, False);
     PaginaOpciones.Add('Usar también desde otra PC o celular de la red');
     PaginaOpciones.Add('Arrancar con datos de demostración');
+
+    // Pre-cargar valores de parametros de linea de comandos (modo silencioso)
+    PaginaNegocio.Values[0] := ExpandConstant('{param:CLINICA|}');
+    PaginaClave.Values[0]   := ExpandConstant('{param:CLAVE|}');
+    PaginaClave.Values[1]   := PaginaClave.Values[0];
+    PaginaAdmin.Values[0]   := ExpandConstant('{param:ADMIN_USUARIO|admin}');
+    PaginaAdmin.Values[1]   := ExpandConstant('{param:ADMIN_NOMBRE|}');
+    PaginaAdmin.Values[2]   := ExpandConstant('{param:ADMIN_PASSWORD|}');
+    PaginaAdmin.Values[3]   := PaginaAdmin.Values[2];
+    PaginaBackup.Values[0]  := ExpandConstant('{param:BACKUP|}');
+    PaginaOpciones.Values[0] := ExpandConstant('{param:RED|0}') = '1';
+    PaginaOpciones.Values[1] := ExpandConstant('{param:DEMO|0}') = '1';
   end;
 end;
 
@@ -163,35 +176,36 @@ begin
   end;
 end;
 
-procedure CurStepChanged(CurStep: TSetupStep);
+function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  Demo, Red: String;
-  Clinica, Clave, Backup: String;
-  AdminUsuario, AdminNombre, AdminClave: String;
-  Lineas: TArrayOfString;
-  ArchivoSetup: String;
   NodeExe: String;
   Codigo: Integer;
 begin
-  if CurStep <> ssInstall then Exit;
-
+  Result := '';
   // Detener el servidor si ya habia una instalacion (actualizacion)
   NodeExe := ExpandConstant('{app}\node\node.exe');
   if not FileExists(NodeExe) then NodeExe := 'node';
   Exec(NodeExe, 'backend\src\lanzar.js --detener',
     ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Codigo);
   Sleep(2000);
+end;
 
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Clinica, Clave, Backup, Demo, Red: String;
+  AdminUsuario, AdminNombre, AdminClave: String;
+  Registro, Comando: String;
+  Codigo: Integer;
+begin
+  if CurStep <> ssPostInstall then Exit;
   if not EsPrimeraVez then Exit;
 
-  // En modo silencioso leer parametros de linea de comandos
-  // En modo interactivo leer de las paginas del wizard
   if WizardSilent then begin
     Clinica      := ExpandConstant('{param:CLINICA|}');
     Clave        := ExpandConstant('{param:CLAVE|cambiar-esto}');
     Backup       := ExpandConstant('{param:BACKUP|}');
-    Demo         := ExpandConstant('{param:DEMO|n}');
-    Red          := ExpandConstant('{param:RED|n}');
+    Demo         := SiNo(ExpandConstant('{param:DEMO|0}') = '1');
+    Red          := SiNo(ExpandConstant('{param:RED|0}') = '1');
     AdminUsuario := ExpandConstant('{param:ADMIN_USUARIO|admin}');
     AdminNombre  := ExpandConstant('{param:ADMIN_NOMBRE|}');
     AdminClave   := ExpandConstant('{param:ADMIN_PASSWORD|cambiar-esto}');
@@ -202,21 +216,36 @@ begin
     AdminNombre  := PaginaAdmin.Values[1];
     AdminClave   := PaginaAdmin.Values[2];
     Backup       := PaginaBackup.Values[0];
-    if PaginaOpciones.Values[1] then Demo := 's' else Demo := 'n';
-    if PaginaOpciones.Values[0] then Red  := 's' else Red  := 'n';
+    Demo         := SiNo(PaginaOpciones.Values[1]);
+    Red          := SiNo(PaginaOpciones.Values[0]);
   end;
 
-  // Escribir datos a archivo temporal que lee instalar.ps1 -DesdeExe
+  // Pasar datos como variables de entorno: evita problemas de encoding y comillas
+  SetEnvironmentVariable('PULSO_CLINICA',      Clinica);
+  SetEnvironmentVariable('PULSO_CLAVE',        Clave);
+  SetEnvironmentVariable('PULSO_BACKUP',       Backup);
+  SetEnvironmentVariable('PULSO_DEMO',         Demo);
+  SetEnvironmentVariable('PULSO_RED',          Red);
+  SetEnvironmentVariable('PULSO_ADMIN_USUARIO', AdminUsuario);
+  SetEnvironmentVariable('PULSO_ADMIN_NOMBRE',  AdminNombre);
+  SetEnvironmentVariable('PULSO_ADMIN_PASSWORD', AdminClave);
+
   ForceDirectories(ExpandConstant('{app}\data'));
-  ArchivoSetup := ExpandConstant('{app}\data\setup.tmp');
-  SetArrayLength(Lineas, 8);
-  Lineas[0] := 'PULSO_CLINICA=' + Clinica;
-  Lineas[1] := 'PULSO_CLAVE=' + Clave;
-  Lineas[2] := 'PULSO_BACKUP=' + Backup;
-  Lineas[3] := 'PULSO_DEMO=' + Demo;
-  Lineas[4] := 'PULSO_RED=' + Red;
-  Lineas[5] := 'ADMIN_USUARIO=' + AdminUsuario;
-  Lineas[6] := 'ADMIN_NOMBRE=' + AdminNombre;
-  Lineas[7] := 'ADMIN_PASSWORD=' + AdminClave;
-  SaveStringsToFile(ArchivoSetup, Lineas, False);
+  Registro := ExpandConstant('{app}\data\instalacion.log');
+  Comando := 'powershell -NoProfile -ExecutionPolicy Bypass -File instalar.ps1 -DesdeExe' +
+    ' -Carpeta "' + ExpandConstant('{app}') + '"';
+  Fallo := not Exec(ExpandConstant('{cmd}'), '/c "' + Comando + ' > "' + Registro + '" 2>&1"',
+    ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Codigo) or (Codigo <> 0);
+
+  // Limpiar claves de entorno
+  SetEnvironmentVariable('PULSO_CLAVE', '');
+  SetEnvironmentVariable('PULSO_ADMIN_PASSWORD', '');
+
+  if Fallo then
+    MsgBox('Pulso se copió pero no se pudo configurar. El detalle está en ' + Registro, mbCriticalError, MB_OK);
+end;
+
+function GetCustomSetupExitCode: Integer;
+begin
+  if Fallo then Result := 1 else Result := 0;
 end;
