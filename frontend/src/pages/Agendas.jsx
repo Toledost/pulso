@@ -50,6 +50,22 @@ export default function Agendas() {
 
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
 
+  function seleccionarMedico(medicoId) {
+    const medico = medicos.find(m => String(m.id) === String(medicoId));
+    const ids = medico?.especialidad_ids ?? [];
+    const espDelMedico = especialidades.filter(e => ids.includes(e.id));
+    setForm(f => ({
+      ...f,
+      medico_id: medicoId,
+      especialidad_id: espDelMedico.length === 1 ? espDelMedico[0].id : '',
+    }));
+  }
+
+  const medicoSeleccionado = medicos.find(m => String(m.id) === String(form.medico_id));
+  const especialidadesDelMedico = medicoSeleccionado
+    ? especialidades.filter(e => (medicoSeleccionado.especialidad_ids ?? []).includes(e.id))
+    : especialidades;;
+
   return (
     <div className="max-w-4xl mx-auto flex flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -93,17 +109,25 @@ export default function Agendas() {
           {error && <Aviso error>{error}</Aviso>}
           <div className="grid grid-cols-2 gap-3">
             <Campo label="Médico">
-              <Select required value={form.medico_id ?? ''} onChange={set('medico_id')}>
+              <Select required value={form.medico_id ?? ''} onChange={e => seleccionarMedico(e.target.value)}>
                 <option value="">Seleccionar...</option>
                 {medicos.map(m => <option key={m.id} value={m.id}>{m.nombre_completo}</option>)}
               </Select>
             </Campo>
-            <Campo label="Especialidad">
-              <Select required value={form.especialidad_id ?? ''} onChange={set('especialidad_id')}>
-                <option value="">Seleccionar...</option>
-                {especialidades.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-              </Select>
-            </Campo>
+            {especialidadesDelMedico.length === 1 ? (
+              <Campo label="Especialidad">
+                <div className="px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-700">
+                  {especialidadesDelMedico[0].nombre}
+                </div>
+              </Campo>
+            ) : (
+              <Campo label="Especialidad">
+                <Select required value={form.especialidad_id ?? ''} onChange={set('especialidad_id')} disabled={!form.medico_id}>
+                  <option value="">{form.medico_id ? 'Seleccionar...' : 'Primero elegí un médico'}</option>
+                  {especialidadesDelMedico.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+                </Select>
+              </Campo>
+            )}
             <Campo label="Día de la semana" className="col-span-2">
               <Select value={form.dia_semana ?? 1} onChange={set('dia_semana')}>
                 {DIAS.map((d, i) => <option key={i} value={i}>{d}</option>)}

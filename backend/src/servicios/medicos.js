@@ -8,6 +8,10 @@ export function listar(db) {
     LEFT JOIN especialidades e ON e.id = me.especialidad_id
     WHERE m.activo = 1
     GROUP BY m.id ORDER BY m.nombre_completo`).all();
+  const espIds = db.prepare(`SELECT medico_id, especialidad_id FROM medico_especialidades`).all();
+  for (const m of medicos) {
+    m.especialidad_ids = espIds.filter(r => r.medico_id === m.id).map(r => r.especialidad_id);
+  }
   return medicos;
 }
 
