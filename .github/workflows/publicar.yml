@@ -61,7 +61,7 @@ jobs:
         if: steps.version.outputs.nueva == 'true'
         run: |
           gh release create "v${{ steps.version.outputs.version }}" `
-            "salida/Instalar-Pulso.exe" `
+            "salida/Instalar-Pulso-${{ steps.version.outputs.version }}.exe" `
             --title "Pulso ${{ steps.version.outputs.version }}" `
             --generate-notes `
             --latest

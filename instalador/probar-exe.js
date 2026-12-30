@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(fileURLToPath(import.meta.url), '../..');
 const TEMP = path.join(os.tmpdir(), 'pulso-prueba');
 const DIR  = path.join(TEMP, 'pulso');
-const EXE  = path.join(RAIZ, 'salida', 'Instalar-Pulso.exe');
+const version = JSON.parse(fs.readFileSync(path.join(RAIZ, 'package.json'), 'utf8')).version;
+const EXE  = path.join(RAIZ, 'salida', `Instalar-Pulso-${version}.exe`);
 const PUERTO = 3988;
 
 async function esperarServidor(segundos = 60) {
