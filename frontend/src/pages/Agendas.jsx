@@ -3,6 +3,7 @@ import { api } from '../api/cliente.js';
 import { Tarjeta, Boton, Campo, Input, Select, Aviso, Modal } from '../components/ui.jsx';
 
 const DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const DIAS_SEMANA = [1,2,3,4,5,6,0]; // orden lunes→domingo
 
 export default function Agendas() {
   const [lista, setLista] = useState([]);
@@ -27,9 +28,21 @@ export default function Agendas() {
   useEffect(() => { cargar(); }, []);
 
   function abrir(a = null) {
-    setForm(a ?? { medico_id: '', especialidad_id: '', dia_semana: 1, hora_inicio: '08:00', hora_fin: '12:00', duracion_turno: 20, vigencia_desde: '', vigencia_hasta: '' });
+    setForm(a
+      ? { ...a, dias_semana: [a.dia_semana] }
+      : { medico_id: '', especialidad_id: '', dias_semana: [1], hora_inicio: '08:00', hora_fin: '12:00', duracion_turno: 20, vigencia_desde: '', vigencia_hasta: '' });
     setError('');
     setModal(a ? 'editar' : 'nuevo');
+  }
+
+  function toggleDia(dia) {
+    setForm(f => {
+      const dias = f.dias_semana ?? [];
+      return {
+        ...f,
+        dias_semana: dias.includes(dia) ? (dias.length > 1 ? dias.filter(d => d !== dia) : dias) : [...dias, dia],
+      };
+    });
   }
 
   async function guardar(e) {
@@ -37,8 +50,12 @@ export default function Agendas() {
     setCargando(true);
     setError('');
     try {
-      if (modal === 'nuevo') await api.post('/agendas', form);
-      else await api.put(`/agendas/${form.id}`, form);
+      if (modal === 'nuevo') {
+        const dias = form.dias_semana ?? [form.dia_semana];
+        await Promise.all(dias.map(dia => api.post('/agendas', { ...form, dia_semana: dia })));
+      } else {
+        await api.put(`/agendas/${form.id}`, { ...form, dia_semana: (form.dias_semana ?? [form.dia_semana])[0] });
+      }
       setModal(null);
       cargar();
     } catch (err) {
@@ -128,10 +145,26 @@ export default function Agendas() {
                 </Select>
               </Campo>
             )}
-            <Campo label="Día de la semana" className="col-span-2">
-              <Select value={form.dia_semana ?? 1} onChange={set('dia_semana')}>
-                {DIAS.map((d, i) => <option key={i} value={i}>{d}</option>)}
-              </Select>
+            <Campo label={modal === 'nuevo' ? 'Días de la semana' : 'Día de la semana'} className="col-span-2">
+              {modal === 'nuevo' ? (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {DIAS_SEMANA.map(i => {
+                    const sel = (form.dias_semana ?? []).includes(i);
+                    return (
+                      <button key={i} type="button" onClick={() => toggleDia(i)}
+                        className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
+                          sel ? 'bg-[#0f6fba] text-white border-[#0f6fba]' : 'bg-white text-slate-600 border-slate-200 hover:border-[#0f6fba] hover:text-[#0f6fba]'
+                        }`}>
+                        {DIAS[i].slice(0, 2)}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <Select value={(form.dias_semana ?? [form.dia_semana])[0] ?? 1} onChange={e => setForm(f => ({ ...f, dias_semana: [Number(e.target.value)] }))}>
+                  {DIAS.map((d, i) => <option key={i} value={i}>{d}</option>)}
+                </Select>
+              )}
             </Campo>
             <Campo label="Hora inicio">
               <Input type="time" required value={form.hora_inicio ?? '08:00'} onChange={set('hora_inicio')} />
