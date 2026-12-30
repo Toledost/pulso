@@ -9,7 +9,7 @@ import Medicos from './pages/Medicos.jsx';
 import Especialidades from './pages/Especialidades.jsx';
 import Agendas from './pages/Agendas.jsx';
 import Usuarios from './pages/Usuarios.jsx';
-import Actualizacion from './pages/Actualizacion.jsx';
+import Actualizacion, { AvisoActualizacion } from './pages/Actualizacion.jsx';
 import { Spinner } from './components/ui.jsx';
 import { FranjaDemo } from './components/ModoDemo.jsx';
 
@@ -54,6 +54,7 @@ function Layout({ children }) {
   return (
     <div className="min-h-screen flex flex-col bg-slate-100">
       <FranjaDemo />
+      {usuario?.rol === 'superadmin' && <AvisoActualizacion />}
       <div className="flex flex-1 overflow-hidden">
         <aside className="w-60 bg-white border-r border-slate-200 flex flex-col shrink-0 shadow-sm">
           <div className="px-5 py-5 border-b border-slate-100">

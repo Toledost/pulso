@@ -1,129 +1,118 @@
-import { execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import https from 'node:https';
+import os from 'node:os';
 import path from 'node:path';
-import { setTimeout as esperar } from 'node:timers/promises';
 import { RAIZ, VERSION } from '../config.js';
 import { ErrorApp } from '../utils/errores.js';
 
 const URL_VERSION = 'https://raw.githubusercontent.com/Toledost/pulso/main/package.json';
 const URL_ZIP     = 'https://github.com/Toledost/pulso/archive/refs/heads/main.zip';
+const SYSTEM32    = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32');
+const VIGENCIA    = 60 * 60 * 1000;
 
-let cache = null;      // { version, nueva, timestamp }
-let estado = { fase: null, error: null };
+let consulta = { hora: 0, nueva: null };
+const estado  = { fase: null, error: null };
 
-export function estadoActualizacion() {
-  return { version: VERSION, ...estado };
-}
+export const estadoActualizacion = () => ({ version: VERSION, ...estado });
 
 export function esMasNueva(a, b) {
-  const pa = a.split('.').map(Number);
-  const pb = b.split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    if (pa[i] > pb[i]) return true;
-    if (pa[i] < pb[i]) return false;
-  }
-  return false;
-}
-
-function descargar(url, destino) {
-  return new Promise((resolve, reject) => {
-    const archivo = fs.createWriteStream(destino);
-    const seguir = (u) =>
-      https.get(u, { signal: AbortSignal.timeout(300_000) }, (res) => {
-        if (res.statusCode === 301 || res.statusCode === 302) return seguir(res.headers.location);
-        if (res.statusCode !== 200) return reject(new Error(`HTTP ${res.statusCode} al descargar ${u}`));
-        res.pipe(archivo);
-        archivo.on('finish', () => archivo.close(resolve));
-      }).on('error', reject);
-    seguir(url);
-  });
+  const [x, y] = [a, b].map(v => v.split('.').map(Number));
+  const i = x.findIndex((n, j) => n !== y[j]);
+  return i >= 0 && x[i] > y[i];
 }
 
 export async function buscarActualizacion(config, forzar = false) {
-  if (!forzar && cache && Date.now() - cache.timestamp < 3600_000) {
-    return { version: VERSION, nueva: cache.nueva };
+  if (!forzar && Date.now() - consulta.hora < VIGENCIA) {
+    return { version: VERSION, nueva: consulta.nueva };
   }
+  let publicada;
   try {
-    const res = await fetch(URL_VERSION, { signal: AbortSignal.timeout(8000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const { version } = await res.json();
-    cache = { nueva: esMasNueva(version, VERSION) ? version : null, timestamp: Date.now() };
-    return { version: VERSION, nueva: cache.nueva };
-  } catch (err) {
-    throw new ErrorApp(503, 'No se pudo verificar actualizaciones. Revisar la conexion a internet.');
+    const res = await fetch(URL_VERSION, { signal: AbortSignal.timeout(8000), cache: 'no-store' });
+    publicada = (await res.json()).version;
+  } catch {
+    // sin internet
   }
+  if (!/^\d+\.\d+\.\d+$/.test(publicada)) {
+    throw new ErrorApp(503, 'No se pudo verificar actualizaciones. Revisar la conexión a internet.');
+  }
+  consulta = { hora: Date.now(), nueva: esMasNueva(publicada, VERSION) ? publicada : null };
+  return { version: VERSION, nueva: consulta.nueva };
 }
 
 export async function actualizar(db, config, usuario) {
   if (config.desarrollo) throw new ErrorApp(409, 'En desarrollo usá git pull.');
-  if (estado.fase) throw new ErrorApp(409, 'Ya hay una actualizacion en progreso.');
+  if (estado.fase)       throw new ErrorApp(409, 'Ya hay una actualización en progreso.');
 
   const { nueva } = await buscarActualizacion(config, true);
-  if (!nueva) throw new ErrorApp(409, 'Ya tenés la version mas reciente.');
+  if (!nueva) throw new ErrorApp(409, 'Ya tenés la versión más reciente.');
 
   db.prepare(`INSERT INTO auditoria (usuario_id, accion, detalle) VALUES (?, 'actualizacion_inicio', ?)`)
     .run(usuario.id, JSON.stringify({ version_actual: VERSION, version_nueva: nueva }));
 
-  estado = { fase: 'preparando', error: null };
-  preparar(config, nueva).catch((err) => {
-    estado = { fase: null, error: err.message };
+  Object.assign(estado, { fase: 'preparando', error: null });
+  preparar(config, nueva).catch(err => {
     console.error('[actualizacion] Error:', err);
+    Object.assign(estado, { fase: null, error: 'No se pudo actualizar. Pulso sigue funcionando con la versión anterior; probá de nuevo más tarde.' });
   });
 
   return estadoActualizacion();
 }
 
 async function preparar(config, versionNueva) {
-  const tmpDir = path.join(process.env.TEMP || process.env.TMP || 'C:\\Temp', 'pulso-actualizacion');
-  const zipPath = path.join(tmpDir, 'pulso.zip');
+  // realpath: con nombres cortos (USUARI~1) npm no encuentra los archivos.
+  const temporal = path.join(fs.realpathSync.native(os.tmpdir()), 'pulso-actualizacion');
+  const rutaLog  = path.join(RAIZ, 'data', 'actualizacion.log');
+  const log      = fs.openSync(rutaLog, 'w');
 
   try {
-    if (fs.existsSync(tmpDir)) fs.rmSync(tmpDir, { recursive: true });
-    fs.mkdirSync(tmpDir, { recursive: true });
+    fs.rmSync(temporal, { recursive: true, force: true });
+    fs.mkdirSync(temporal, { recursive: true });
 
+    const zip = path.join(temporal, 'pulso.zip');
     console.log('[actualizacion] Descargando...');
-    await descargar(URL_ZIP, zipPath);
+    const res = await fetch(URL_ZIP, { signal: AbortSignal.timeout(5 * 60_000) });
+    if (!res.ok) throw new Error(`La descarga respondió ${res.status}`);
+    fs.writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
 
-    console.log('[actualizacion] Extrayendo...');
-    await new Promise((res, rej) =>
-      execFile('tar', ['-xf', zipPath, '-C', tmpDir, '--strip-components=1'],
-        (err) => err ? rej(err) : res()),
-    );
+    await correr(path.join(SYSTEM32, 'tar.exe'), ['-xf', zip, '-C', temporal], { log });
 
-    // Verificar version
-    const pkgNuevo = JSON.parse(fs.readFileSync(path.join(tmpDir, 'package.json'), 'utf8'));
-    if (!esMasNueva(pkgNuevo.version, VERSION)) {
-      throw new Error(`La version descargada (${pkgNuevo.version}) no es mas nueva que la actual (${VERSION}).`);
-    }
+    const codigo = path.join(temporal, 'pulso-main');
+    const { version } = JSON.parse(fs.readFileSync(path.join(codigo, 'package.json'), 'utf8'));
+    if (!esMasNueva(version, VERSION)) throw new Error(`El ZIP trae la versión ${version}`);
+
+    // npm junto al node en uso (puede ser el bundleado en el .exe, fuera del PATH del sistema)
+    const env = { ...process.env };
+    const claveRuta = Object.keys(env).find(k => k.toUpperCase() === 'PATH') ?? 'PATH';
+    env[claveRuta] = `${path.dirname(process.execPath)};${env[claveRuta] ?? ''}`;
 
     console.log('[actualizacion] Compilando...');
-    await ejecutar('npm', ['install', '--no-fund', '--no-audit'], tmpDir);
-    await ejecutar('npm', ['run', 'build'], tmpDir);
+    await correr('npm', ['install', '--no-fund', '--no-audit'], { log, env, cwd: codigo, shell: true });
+    await correr('npm', ['run', 'build'],                        { log, env, cwd: codigo, shell: true });
 
-    estado = { fase: 'instalando', error: null };
+    Object.assign(estado, { fase: 'instalando', error: null });
     console.log('[actualizacion] Instalando...');
 
-    // Lanzar instalarActualizacion.js como proceso independiente
+    // detached: tiene que seguir vivo cuando apague este servidor.
     const instalador = path.join(import.meta.dirname, '..', 'instalarActualizacion.js');
-    const hijo = (await import('node:child_process')).spawn(
-      process.execPath,
-      [instalador, RAIZ, tmpDir],
-      { detached: true, windowsHide: true, stdio: 'ignore' },
-    );
-    hijo.unref();
+    await correr(process.execPath, [instalador, RAIZ, temporal], { log, cwd: RAIZ, detached: true, env });
 
-    // Esperar a que el servidor se apague (nos van a matar)
-    await esperar(30_000);
-    estado = { fase: null, error: 'Tiempo de espera agotado al reiniciar.' };
-  } catch (err) {
-    if (fs.existsSync(tmpDir)) fs.rmSync(tmpDir, { recursive: true, force: true });
-    throw err;
+    // Si el instalador hizo su trabajo, este proceso ya no existe.
+    throw new Error('El instalador terminó sin reiniciar Pulso');
+  } finally {
+    fs.closeSync(log);
   }
 }
 
-function ejecutar(cmd, args, cwd) {
-  return new Promise((res, rej) =>
-    execFile(cmd, args, { cwd, shell: true, timeout: 300_000 }, (err) => err ? rej(err) : res()),
-  );
+function correr(programa, args, { log, detached, ...opciones }) {
+  return new Promise((ok, fallo) => {
+    const hijo = spawn(programa, args, {
+      ...opciones,
+      windowsHide: true,
+      stdio: ['ignore', log, log],
+      ...(detached ? { detached: true } : {}),
+    });
+    if (detached) hijo.unref();
+    hijo.on('error', fallo);
+    hijo.on('exit', codigo => codigo === 0 ? ok() : fallo(new Error(`${programa} terminó con código ${codigo}`)));
+  });
 }
