@@ -84,8 +84,11 @@ var
   EsPrimeraVez:  Boolean;
 
 procedure InitializeWizard;
+var
+  Dir: String;
 begin
-  EsPrimeraVez := not FileExists(ExpandConstant('{app}\.env'));
+  Dir := ExpandConstant('{param:DIR|C:\pulso}');
+  EsPrimeraVez := not FileExists(Dir + '\.env');
 
   if EsPrimeraVez then begin
     PaginaNegocio := CreateInputQueryPage(wpSelectDir,
