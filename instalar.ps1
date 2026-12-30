@@ -11,7 +11,8 @@ param(
   [ValidateSet('', 's', 'n')][string]$Red,
   [switch]$SinPreguntas,
   [switch]$SinAbrir,
-  [switch]$DesdeApp
+  [switch]$DesdeApp,
+  [switch]$DesdeExe
 )
 
 function Read-Dato($texto, $valor, $defecto) {
@@ -209,6 +210,14 @@ function Install-Pulso {
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 if ($DesdeApp) { $SinPreguntas = $SinAbrir = $true }
+if ($DesdeExe) {
+  $SinPreguntas = $SinAbrir = $true
+  if ($env:PULSO_CLINICA) { $NombreClinica = $env:PULSO_CLINICA }
+  if ($env:PULSO_CLAVE)   { $ClaveSoporte  = $env:PULSO_CLAVE }
+  if ($env:PULSO_BACKUP)  { $Backup        = $env:PULSO_BACKUP }
+  if ($env:PULSO_DEMO)    { $Demo          = $env:PULSO_DEMO }
+  if ($env:PULSO_RED)     { $Red           = $env:PULSO_RED }
+}
 try {
   Install-Pulso
 } catch {

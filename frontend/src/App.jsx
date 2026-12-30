@@ -9,6 +9,7 @@ import Medicos from './pages/Medicos.jsx';
 import Especialidades from './pages/Especialidades.jsx';
 import Agendas from './pages/Agendas.jsx';
 import Usuarios from './pages/Usuarios.jsx';
+import Actualizacion from './pages/Actualizacion.jsx';
 import { Spinner } from './components/ui.jsx';
 
 function NavItem({ to, label }) {
@@ -35,6 +36,7 @@ function Layout({ children }) {
           <NavItem to="/medicos" label="Médicos" />
           <NavItem to="/especialidades" label="Especialidades" />
           {usuario?.rol === 'superadmin' && <NavItem to="/usuarios" label="Usuarios" />}
+          {usuario?.rol === 'superadmin' && <NavItem to="/actualizacion" label="Actualizacion" />}
         </nav>
         <div className="p-3 border-t border-slate-200 text-xs text-slate-500">
           <p className="font-medium text-slate-700">{usuario?.nombre}</p>
@@ -80,6 +82,7 @@ export default function App() {
         <Route path="/especialidades" element={<Protegida><Especialidades /></Protegida>} />
         <Route path="/agendas" element={<Protegida><Agendas /></Protegida>} />
         <Route path="/usuarios" element={<Protegida roles={['superadmin']}><Usuarios /></Protegida>} />
+        <Route path="/actualizacion" element={<Protegida roles={['superadmin']}><Actualizacion /></Protegida>} />
         <Route path="*" element={<Navigate to="/turnos" replace />} />
       </Routes>
     </Layout>

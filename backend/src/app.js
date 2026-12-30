@@ -9,6 +9,7 @@ import { crearRutasAgendas } from './rutas/agendas.js';
 import { crearRutasTurnos } from './rutas/turnos.js';
 import { crearRutasWhatsapp } from './rutas/whatsapp.js';
 import { crearRutasUsuarios } from './rutas/usuarios.js';
+import { crearRutasActualizacion } from './rutas/actualizacion.js';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -41,6 +42,7 @@ export function crearApp({ db, config, instancia }) {
   app.use('/api/turnos', crearRutasTurnos(db));
   app.use('/api/whatsapp', crearRutasWhatsapp(db));
   app.use('/api/usuarios', crearRutasUsuarios(db));
+  app.use('/api/actualizacion', crearRutasActualizacion(db, config));
 
   // Control de proceso: usado por lanzar.js --detener
   app.get('/api/instancia', (req, res) => {
