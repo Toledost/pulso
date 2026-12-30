@@ -145,8 +145,18 @@ var
   Clinica, Clave, Backup: String;
   Lineas: TArrayOfString;
   ArchivoSetup: String;
+  NodeExe: String;
+  Codigo: Integer;
 begin
   if CurStep <> ssInstall then Exit;
+
+  // Detener el servidor si ya habia una instalacion (actualizacion)
+  NodeExe := ExpandConstant('{app}\node\node.exe');
+  if not FileExists(NodeExe) then NodeExe := 'node';
+  Exec(NodeExe, 'backend\src\lanzar.js --detener',
+    ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Codigo);
+  Sleep(2000);
+
   if not EsPrimeraVez then Exit;
 
   // En modo silencioso leer parametros de linea de comandos
