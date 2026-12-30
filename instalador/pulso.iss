@@ -142,23 +142,32 @@ var
   ArchivoSetup: String;
 begin
   if CurStep <> ssInstall then Exit;
+  if not EsPrimeraVez then Exit;
 
-  if EsPrimeraVez then begin
+  // En modo silencioso leer parametros de linea de comandos
+  // En modo interactivo leer de las paginas del wizard
+  if WizardSilent then begin
+    Clinica := ExpandConstant('{param:CLINICA|}');
+    Clave   := ExpandConstant('{param:CLAVE|cambiar-esto}');
+    Backup  := ExpandConstant('{param:BACKUP|}');
+    Demo    := ExpandConstant('{param:DEMO|n}');
+    Red     := ExpandConstant('{param:RED|n}');
+  end else begin
     Clinica := PaginaNegocio.Values[0];
     Clave   := PaginaClave.Values[0];
     Backup  := PaginaBackup.Values[0];
     if PaginaOpciones.Values[1] then Demo := 's' else Demo := 'n';
     if PaginaOpciones.Values[0] then Red  := 's' else Red  := 'n';
-
-    // Escribir datos a archivo temporal que lee instalar.ps1 -DesdeExe
-    ForceDirectories(ExpandConstant('{app}\data'));
-    ArchivoSetup := ExpandConstant('{app}\data\setup.tmp');
-    SetArrayLength(Lineas, 5);
-    Lineas[0] := 'PULSO_CLINICA=' + Clinica;
-    Lineas[1] := 'PULSO_CLAVE=' + Clave;
-    Lineas[2] := 'PULSO_BACKUP=' + Backup;
-    Lineas[3] := 'PULSO_DEMO=' + Demo;
-    Lineas[4] := 'PULSO_RED=' + Red;
-    SaveStringsToFile(ArchivoSetup, Lineas, False);
   end;
+
+  // Escribir datos a archivo temporal que lee instalar.ps1 -DesdeExe
+  ForceDirectories(ExpandConstant('{app}\data'));
+  ArchivoSetup := ExpandConstant('{app}\data\setup.tmp');
+  SetArrayLength(Lineas, 5);
+  Lineas[0] := 'PULSO_CLINICA=' + Clinica;
+  Lineas[1] := 'PULSO_CLAVE=' + Clave;
+  Lineas[2] := 'PULSO_BACKUP=' + Backup;
+  Lineas[3] := 'PULSO_DEMO=' + Demo;
+  Lineas[4] := 'PULSO_RED=' + Red;
+  SaveStringsToFile(ArchivoSetup, Lineas, False);
 end;

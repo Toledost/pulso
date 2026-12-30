@@ -49,11 +49,19 @@ async function main() {
   const r = spawnSync(
     EXE,
     ['/VERYSILENT', '/SUPPRESSMSGBOXES', `/DIR=${DIR}`,
-     '/PULSO_CLINICA=Clinica Prueba', '/PULSO_CLAVE=solo-para-probar',
-     '/PULSO_DEMO=n', '/PULSO_RED=n'],
+     '/CLINICA=Clinica Prueba', '/CLAVE=solo-para-probar',
+     '/DEMO=n', '/RED=n'],
     { stdio: 'inherit', timeout: 300_000 },
   );
-  if (r.status !== 0) throw new Error(`El instalador termino con codigo ${r.status}`);
+  if (r.status !== 0) {
+    // Mostrar log de instalacion si existe
+    const logInst = path.join(DIR, 'data', 'instalacion.log');
+    if (fs.existsSync(logInst)) {
+      console.error('\n--- instalacion.log ---');
+      console.error(fs.readFileSync(logInst, 'utf8'));
+    }
+    throw new Error(`El instalador termino con codigo ${r.status}`);
+  }
 
   console.log('\nArrancando servidor de prueba...');
   const nodePath = fs.existsSync(path.join(DIR, 'node', 'node.exe'))
