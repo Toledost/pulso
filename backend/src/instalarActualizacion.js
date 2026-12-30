@@ -1,40 +1,56 @@
 // Corre como proceso independiente (detached) desde servicios/actualizacion.js.
 // Apaga el servidor actual, corre instalar.ps1 -DesdeApp, luego inicia el nuevo.
 import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 
 const [, , destino, tmpDir] = process.argv;
 if (!destino) { console.error('Falta el destino'); process.exit(1); }
 
+const rutaLog = path.join(destino, 'data', 'actualizacion-instalador.log');
+function log(msg) {
+  const linea = `[${new Date().toLocaleString('es-AR')}] ${msg}\n`;
+  try { fs.appendFileSync(rutaLog, linea); } catch {}
+  console.log(msg);
+}
+
 function correr(cmd, args, cwd) {
-  return spawnSync(cmd, args, { cwd, windowsHide: true, stdio: 'inherit', shell: true });
+  return spawnSync(cmd, args, { cwd, windowsHide: true, stdio: 'pipe', shell: true, encoding: 'utf8' });
 }
 
 function esperar(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 async function main() {
-  // Apagar el servidor actual antes de sobreescribir archivos
+  log('instalarActualizacion: iniciando');
+
   const nodeExe = path.join(destino, 'node', 'node.exe');
-  const { existsSync } = await import('node:fs');
-  const nodeBin = existsSync(nodeExe) ? nodeExe : 'node';
+  const nodeBin = fs.existsSync(nodeExe) ? nodeExe : 'node';
+
+  log('Deteniendo servidor actual...');
   correr(nodeBin, ['backend\\src\\lanzar.js', '--detener'], destino);
   await esperar(3000);
 
-  // Instalar version nueva
+  log('Corriendo instalar.ps1 -DesdeApp...');
   const ps1 = path.join(tmpDir, 'instalar.ps1');
   const r = correr('powershell',
     ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1,
-     '-Carpeta', destino, '-DesdeApp'], tmpDir);
+     '-Carpeta', `"${destino}"`, '-DesdeApp'], tmpDir);
+
+  if (r.stdout) log(r.stdout);
+  if (r.stderr) log('STDERR: ' + r.stderr);
 
   if (r.status !== 0) {
-    console.error(`instalar.ps1 termino con codigo ${r.status}`);
+    log(`instalar.ps1 termino con codigo ${r.status}`);
     process.exit(r.status ?? 1);
   }
 
-  // Iniciar servidor nuevo via iniciar.bat (mismo mecanismo que el icono del escritorio)
-  spawn('cmd', ['/c', 'iniciar.bat', '--sin-navegador'], {
+  log('Instalacion ok. Iniciando servidor nuevo...');
+  // Usar el node bundleado para lanzar lanzar.js directamente, sin depender de cmd ni bat
+  spawn(nodeBin, ['backend\\src\\lanzar.js', '--sin-navegador'], {
     cwd: destino, detached: true, stdio: 'ignore',
   }).unref();
+
+  log('Servidor iniciado. instalarActualizacion termina.');
 }
 
-main().catch(err => { console.error(err); process.exit(1); });
+main().catch(err => { log('ERROR: ' + err.message); process.exit(1); });
