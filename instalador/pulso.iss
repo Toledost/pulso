@@ -30,6 +30,7 @@ UninstallDisplayIcon={app}\instalador\pulso.iss
 UninstallDisplayName={#AppName}
 UninstallFilesDir={app}\.uninstall
 CreateUninstallRegKey=no
+DisableProgramGroupPage=yes
 DisableFinishedPage=no
 ShowLanguageDialog=no
 LanguageDetectionMethod=none
