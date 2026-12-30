@@ -243,7 +243,16 @@ if ($DesdeExe) {
   # Leer datos del archivo temporal que escribe el instalador Inno Setup
   $setupTmp = if ($Carpeta) { "$Carpeta\data\setup.tmp" } else { 'C:\pulso\data\setup.tmp' }
   if (Test-Path $setupTmp) {
-    foreach ($linea in (Get-Content $setupTmp -Encoding Unicode)) {
+    # Leer como bytes para manejar cualquier BOM (UTF-8, UTF-16 LE/BE)
+    $bytes = [IO.File]::ReadAllBytes($setupTmp)
+    $contenido = if ($bytes.Length -ge 2 -and $bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE) {
+      [Text.Encoding]::Unicode.GetString($bytes, 2, $bytes.Length - 2)
+    } elseif ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+      [Text.Encoding]::UTF8.GetString($bytes, 3, $bytes.Length - 3)
+    } else {
+      [Text.Encoding]::UTF8.GetString($bytes)
+    }
+    foreach ($linea in ($contenido -split "`r?`n")) {
       $k, $v = $linea -split '=', 2
       switch ($k) {
         'PULSO_CLINICA' { $NombreClinica = $v }

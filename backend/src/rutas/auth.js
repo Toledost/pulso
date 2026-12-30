@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { ErrorApp } from '../utils/errores.js';
 import { requiere } from '../middleware/auth.js';
 import * as svc from '../servicios/usuarios.js';
+import { VERSION } from '../config.js';
 
 export function crearRutasAuth(db, config) {
   const r = Router();
@@ -10,7 +11,7 @@ export function crearRutasAuth(db, config) {
     res.json({
       sesion: req.usuario ?? null,
       demo: config.demo,
-      version: process.env.npm_package_version ?? '0.1.0',
+      version: VERSION,
       nombre_app: config.nombreClinica,
     });
   });
