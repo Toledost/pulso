@@ -51,7 +51,7 @@ async function main() {
     EXE,
     ['/VERYSILENT', '/SUPPRESSMSGBOXES', `/DIR=${DIR}`,
      `/LOG=${logExe}`,
-     '/CLINICA=Clinica Prueba', '/CLAVE=solo-para-probar',
+     '/CLINICA=ClinicaPrueba', '/CLAVE=solo-para-probar',
      '/DEMO=n', '/RED=n'],
     { stdio: 'inherit', timeout: 300_000 },
   );

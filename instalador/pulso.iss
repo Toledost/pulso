@@ -120,6 +120,7 @@ var
 begin
   Result := True;
   if not EsPrimeraVez then Exit;
+  if WizardSilent then Exit;
 
   if (CurPageID = PaginaClave.ID) then begin
     Clave := PaginaClave.Values[0];
