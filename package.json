@@ -1,15 +1,19 @@
 {
   "name": "pulso",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
-  "workspaces": ["backend", "frontend"],
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
   "scripts": {
-    "dev":        "concurrently -k -n api,web -c blue,green \"npm run dev -w backend\" \"npm run dev -w frontend\"",
-    "build":      "npm run build -w frontend",
-    "start":      "npm start -w backend",
-    "test":       "npm test -w backend",
-    "publicar":   "npm test && npm run build && node scripts/subir-version.js",
-    "exe":        "node instalador/armar-exe.js",
+    "dev": "concurrently -k -n api,web -c blue,green \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "start": "npm start -w backend",
+    "test": "npm test -w backend",
+    "publicar": "npm test && npm run build && node scripts/subir-version.js",
+    "exe": "node instalador/armar-exe.js",
     "probar-exe": "node instalador/probar-exe.js"
   },
   "devDependencies": {
