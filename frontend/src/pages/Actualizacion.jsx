@@ -32,7 +32,7 @@ export function AvisoActualizacion() {
   const [abierta, setAbierta] = useState(false);
 
   useEffect(() => {
-    api.get('/actualizacion/buscar').then(r => setNueva(r.nueva), () => {});
+    api.get('/actualizacion/buscar?forzar=1').then(r => setNueva(r.nueva), () => {});
   }, []);
 
   if (!nueva) return null;
