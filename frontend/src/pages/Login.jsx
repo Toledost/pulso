@@ -82,6 +82,11 @@ export default function Login() {
             </form>
           </div>
         </div>
+
+        <footer className="mt-8 text-center text-xs text-slate-400">
+          <p>Desarrollado por @toledo.st</p>
+          <p className="mt-1 font-serif text-sm font-black tracking-[2px]">[ST+NB]</p>
+        </footer>
       </div>
     </div>
   );
