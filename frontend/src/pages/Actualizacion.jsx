@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/cliente.js';
 import { Aviso, Boton, Modal, Tarjeta } from '../components/ui.jsx';
 import { OpcionesDemo } from '../components/ModoDemo.jsx';
@@ -20,7 +20,7 @@ async function seguir(versionAnterior, setFase) {
     } catch (err) {
       if (err.codigo) throw err;
       reiniciando = true;
-      setFase('instalando');
+      setFase('reiniciando');
     }
   }
   throw new Error('No se pudo completar la actualización. Abrí Pulso con el ícono del escritorio y avisá a soporte.');
@@ -32,7 +32,6 @@ export function AvisoActualizacion() {
   const [abierta, setAbierta] = useState(false);
 
   useEffect(() => {
-    // Silencioso: si no hay internet no molesta
     api.get('/actualizacion/buscar').then(r => setNueva(r.nueva), () => {});
   }, []);
 
@@ -68,16 +67,7 @@ function ModalActualizar({ nueva, onCerrar }) {
   return (
     <Modal titulo={`Actualizar a la versión ${nueva}`} onCerrar={() => !fase && onCerrar()}>
       {fase ? (
-        <div className="space-y-3 py-2">
-          <Aviso ok>
-            {fase === 'preparando'
-              ? 'Descargando y compilando la versión nueva. Puede tardar unos minutos…'
-              : 'Instalando. Pulso se reinicia y esta página se recarga sola…'}
-          </Aviso>
-          <div className="flex justify-center py-4">
-            <div className="w-6 h-6 border-[3px] border-slate-200 border-t-[#0f6fba] rounded-full animate-spin" />
-          </div>
-        </div>
+        <ProgresoActualizacion fase={fase} />
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-slate-600">
@@ -94,32 +84,97 @@ function ModalActualizar({ nueva, onCerrar }) {
   );
 }
 
+function ProgresoActualizacion({ fase }) {
+  const pasos = [
+    { id: 'preparando',  label: 'Descargando y compilando' },
+    { id: 'instalando',  label: 'Copiando archivos nuevos'  },
+    { id: 'reiniciando', label: 'Reiniciando Pulso'         },
+  ];
+  const idxActual = pasos.findIndex(p => p.id === fase);
+
+  return (
+    <div className="py-2 space-y-5">
+      <ol className="space-y-3">
+        {pasos.map((p, i) => {
+          const activo    = i === idxActual;
+          const completado = i < idxActual;
+          return (
+            <li key={p.id} className="flex items-center gap-3">
+              <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold transition-colors ${
+                completado ? 'bg-emerald-500 text-white'
+                : activo   ? 'bg-[#0f6fba] text-white'
+                           : 'bg-slate-100 text-slate-400'
+              }`}>
+                {completado
+                  ? <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path fillRule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clipRule="evenodd" /></svg>
+                  : activo
+                  ? <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  : <span>{i + 1}</span>
+                }
+              </div>
+              <span className={`text-sm ${activo ? 'font-semibold text-slate-800' : completado ? 'text-slate-500 line-through' : 'text-slate-400'}`}>
+                {p.label}
+              </span>
+              {activo && (
+                <span className="ml-auto text-xs text-slate-400 animate-pulse">en progreso…</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+
+      {fase === 'preparando' && (
+        <p className="text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2">
+          Esto puede tardar varios minutos según la velocidad de internet. No cerrés esta ventana.
+        </p>
+      )}
+      {fase === 'reiniciando' && (
+        <p className="text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2">
+          El servidor se está reiniciando. Esta página se va a recargar sola cuando esté listo.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function Actualizacion() {
   const [estado, setEstado] = useState(null);
   const [busqueda, setBusqueda] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
+  const versionRef = useRef(null);
 
   useEffect(() => {
-    api.get('/actualizacion/estado').then(setEstado).catch(() => {});
+    api.get('/actualizacion/estado').then(e => {
+      setEstado(e);
+      versionRef.current = e.version;
+    }).catch(() => {});
   }, []);
 
-  // Polling mientras hay una actualización en progreso.
-  // No cancela al recibir un error de red: es normal que el servidor caiga al instalar.
+  // Polling robusto: usa ref para la versión original y no cancela por error de red.
   useEffect(() => {
     if (!estado?.fase) return;
-    const id = setInterval(async () => {
-      try {
-        const nuevo = await api.get('/actualizacion/estado');
-        setEstado(nuevo);
-        if (nuevo.version !== estado.version) { clearInterval(id); location.reload(); }
-        if (!nuevo.fase) clearInterval(id);
-      } catch {
-        // servidor caído durante instalación — seguir esperando
+    let vivo = true;
+    async function tick() {
+      while (vivo) {
+        await new Promise(ok => setTimeout(ok, 2000));
+        if (!vivo) break;
+        try {
+          const nuevo = await api.get('/actualizacion/estado');
+          if (!vivo) break;
+          setEstado(nuevo);
+          if (nuevo.version !== versionRef.current) { location.reload(); break; }
+          if (!nuevo.fase) break;
+        } catch {
+          // servidor caído — seguir esperando
+          if (!vivo) break;
+          setEstado(prev => prev?.fase === 'instalando' ? { ...prev, fase: 'reiniciando' } : prev);
+        }
       }
-    }, 2000);
-    return () => clearInterval(id);
-  }, [estado?.fase]);
+    }
+    tick();
+    return () => { vivo = false; };
+  }, [!!estado?.fase]);
 
   async function buscar() {
     setError('');
@@ -139,6 +194,7 @@ export default function Actualizacion() {
     setCargando(true);
     try {
       const r = await api.post('/actualizacion/instalar');
+      versionRef.current = r.version;
       setEstado(r);
     } catch (e) {
       setError(e.message);
@@ -166,26 +222,11 @@ export default function Actualizacion() {
           <span className="font-mono font-semibold text-slate-800">{estado?.version ?? '...'}</span>
         </div>
 
-        {fase === 'preparando' && (
-          <Aviso alerta>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 border-2 border-amber-400 border-t-transparent rounded-full animate-spin shrink-0" />
-              Descargando y compilando la actualización. Esto puede tardar unos minutos…
-            </div>
-          </Aviso>
-        )}
-        {fase === 'instalando' && (
-          <Aviso alerta>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 border-2 border-amber-400 border-t-transparent rounded-full animate-spin shrink-0" />
-              Instalando. El sistema va a reiniciarse automáticamente…
-            </div>
-          </Aviso>
-        )}
-        {estado?.error && <Aviso error>{estado.error}</Aviso>}
+        {fase && <ProgresoActualizacion fase={fase === 'instalando' ? 'instalando' : fase} />}
+        {estado?.error && !fase && <Aviso error>{estado.error}</Aviso>}
 
         {!fase && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 mt-2">
             {busqueda && (
               busqueda.nueva
                 ? <Aviso alerta>Hay una nueva versión disponible: <strong>{busqueda.nueva}</strong></Aviso>
