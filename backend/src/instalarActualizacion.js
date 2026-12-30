@@ -31,10 +31,12 @@ async function main() {
   await esperar(3000);
 
   log('Corriendo instalar.ps1 -DesdeApp...');
-  const ps1 = path.join(tmpDir, 'instalar.ps1');
+  // El ZIP se extrae como pulso-main/ dentro de tmpDir
+  const codigoNuevo = path.join(tmpDir, 'pulso-main');
+  const ps1 = path.join(codigoNuevo, 'instalar.ps1');
   const r = correr('powershell',
     ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1,
-     '-Carpeta', `"${destino}"`, '-DesdeApp'], tmpDir);
+     '-Carpeta', `"${destino}"`, '-DesdeApp'], codigoNuevo);
 
   if (r.stdout) log(r.stdout);
   if (r.stderr) log('STDERR: ' + r.stderr);
