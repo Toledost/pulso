@@ -46,19 +46,21 @@ async function main() {
   fs.mkdirSync(TEMP, { recursive: true });
 
   console.log(`\nInstalando en ${DIR}...`);
+  const logExe = path.join(TEMP, 'innosetup.log');
   const r = spawnSync(
     EXE,
     ['/VERYSILENT', '/SUPPRESSMSGBOXES', `/DIR=${DIR}`,
+     `/LOG=${logExe}`,
      '/CLINICA=Clinica Prueba', '/CLAVE=solo-para-probar',
      '/DEMO=n', '/RED=n'],
     { stdio: 'inherit', timeout: 300_000 },
   );
   if (r.status !== 0) {
-    // Mostrar log de instalacion si existe
-    const logInst = path.join(DIR, 'data', 'instalacion.log');
-    if (fs.existsSync(logInst)) {
-      console.error('\n--- instalacion.log ---');
-      console.error(fs.readFileSync(logInst, 'utf8'));
+    for (const log of [logExe, path.join(DIR, 'data', 'instalacion.log')]) {
+      if (fs.existsSync(log)) {
+        console.error(`\n--- ${path.basename(log)} ---`);
+        console.error(fs.readFileSync(log, 'utf8').slice(-5000));
+      }
     }
     throw new Error(`El instalador termino con codigo ${r.status}`);
   }
