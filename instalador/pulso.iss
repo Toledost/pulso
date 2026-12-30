@@ -138,6 +138,8 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var
   Demo, Red: String;
   Clinica, Clave, Backup: String;
+  Lineas: TArrayOfString;
+  ArchivoSetup: String;
 begin
   if CurStep <> ssInstall then Exit;
 
@@ -148,10 +150,15 @@ begin
     if PaginaOpciones.Values[1] then Demo := 's' else Demo := 'n';
     if PaginaOpciones.Values[0] then Red  := 's' else Red  := 'n';
 
-    SetEnvironmentVariable('PULSO_CLINICA', Clinica);
-    SetEnvironmentVariable('PULSO_CLAVE',   Clave);
-    SetEnvironmentVariable('PULSO_BACKUP',  Backup);
-    SetEnvironmentVariable('PULSO_DEMO',    Demo);
-    SetEnvironmentVariable('PULSO_RED',     Red);
+    // Escribir datos a archivo temporal que lee instalar.ps1 -DesdeExe
+    ForceDirectories(ExpandConstant('{app}\data'));
+    ArchivoSetup := ExpandConstant('{app}\data\setup.tmp');
+    SetArrayLength(Lineas, 5);
+    Lineas[0] := 'PULSO_CLINICA=' + Clinica;
+    Lineas[1] := 'PULSO_CLAVE=' + Clave;
+    Lineas[2] := 'PULSO_BACKUP=' + Backup;
+    Lineas[3] := 'PULSO_DEMO=' + Demo;
+    Lineas[4] := 'PULSO_RED=' + Red;
+    SaveStringsToFile(ArchivoSetup, Lineas, False);
   end;
 end;

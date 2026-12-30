@@ -212,11 +212,21 @@ $ProgressPreference = 'SilentlyContinue'
 if ($DesdeApp) { $SinPreguntas = $SinAbrir = $true }
 if ($DesdeExe) {
   $SinPreguntas = $SinAbrir = $true
-  if ($env:PULSO_CLINICA) { $NombreClinica = $env:PULSO_CLINICA }
-  if ($env:PULSO_CLAVE)   { $ClaveSoporte  = $env:PULSO_CLAVE }
-  if ($env:PULSO_BACKUP)  { $Backup        = $env:PULSO_BACKUP }
-  if ($env:PULSO_DEMO)    { $Demo          = $env:PULSO_DEMO }
-  if ($env:PULSO_RED)     { $Red           = $env:PULSO_RED }
+  # Leer datos del archivo temporal que escribe el instalador Inno Setup
+  $setupTmp = if ($Carpeta) { "$Carpeta\data\setup.tmp" } else { 'C:\pulso\data\setup.tmp' }
+  if (Test-Path $setupTmp) {
+    foreach ($linea in Get-Content $setupTmp) {
+      $k, $v = $linea -split '=', 2
+      switch ($k) {
+        'PULSO_CLINICA' { $NombreClinica = $v }
+        'PULSO_CLAVE'   { $ClaveSoporte  = $v }
+        'PULSO_BACKUP'  { $Backup        = $v }
+        'PULSO_DEMO'    { $Demo          = $v }
+        'PULSO_RED'     { $Red           = $v }
+      }
+    }
+    Remove-Item $setupTmp -Force -ErrorAction SilentlyContinue
+  }
 }
 try {
   Install-Pulso
