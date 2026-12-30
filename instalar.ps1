@@ -210,12 +210,14 @@ function Install-Pulso {
   }
 
   Use-NodePropio $destino
-  Install-Node
+  if (-not $DesdeExe) { Install-Node }
   Copy-Codigo $destino
   Push-Location $destino
   try {
-    Invoke-Paso 'Instalando componentes (puede tardar unos minutos)...' { npm.cmd install --no-fund --no-audit }
-    Invoke-Paso 'Preparando la interfaz...' { npm.cmd run build }
+    if (-not $DesdeExe) {
+      Invoke-Paso 'Instalando componentes (puede tardar unos minutos)...' { npm.cmd install --no-fund --no-audit }
+      Invoke-Paso 'Preparando la interfaz...' { npm.cmd run build }
+    }
     if (Test-Path .env) {
       Write-Host "`nSe conservan los datos y la configuracion existentes." -ForegroundColor Green
     } else {
