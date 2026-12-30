@@ -1,11 +1,15 @@
 @import "tailwindcss";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
 
 @theme {
-  --color-primario: #2563eb;
-  --color-primario-oscuro: #1d4ed8;
+  --color-primario: #0f6fba;
+  --color-primario-oscuro: #0a5a9c;
   --color-peligro: #dc2626;
-  --color-ok: #16a34a;
-  --color-alerta: #d97706;
+  --color-ok: #15803d;
+  --color-alerta: #b45309;
 }
 
 * {
@@ -13,9 +17,10 @@
 }
 
 body {
-  font-family: system-ui, -apple-system, sans-serif;
-  background-color: #f8fafc;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #f1f5f9;
   color: #1e293b;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Tablas responsive */
@@ -24,16 +29,18 @@ body {
   table.fichas tr {
     display: block;
     border: 1px solid #e2e8f0;
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     margin-bottom: 0.75rem;
-    padding: 0.75rem;
+    padding: 0.75rem 1rem;
     background: white;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
   }
   table.fichas td {
     display: flex;
     justify-content: space-between;
-    padding: 0.25rem 0;
+    padding: 0.3rem 0;
     border: none;
+    font-size: 0.875rem;
   }
   table.fichas td::before {
     content: attr(data-t);

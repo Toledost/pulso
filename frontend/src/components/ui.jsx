@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 
 export function Tarjeta({ titulo, accion, children, className = '' }) {
   return (
-    <section className={`bg-white rounded-xl border border-slate-200 p-5 ${className}`}>
+    <section className={`bg-white rounded-xl border border-slate-200 shadow-sm p-6 ${className}`}>
       {(titulo || accion) && (
-        <div className="flex items-center justify-between mb-4">
-          {titulo && <h2 className="text-lg font-semibold text-slate-800">{titulo}</h2>}
+        <div className="flex items-center justify-between mb-5">
+          {titulo && <h2 className="text-base font-semibold text-slate-700 tracking-tight">{titulo}</h2>}
           {accion}
         </div>
       )}
@@ -15,16 +15,17 @@ export function Tarjeta({ titulo, accion, children, className = '' }) {
 }
 
 export function Boton({ variante = 'primario', type = 'button', disabled, onClick, children, className = '' }) {
-  const base = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+  const base = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-1';
   const variantes = {
-    primario: 'bg-blue-600 text-white hover:bg-blue-700',
-    suave: 'bg-slate-100 text-slate-700 hover:bg-slate-200',
-    peligro: 'bg-red-600 text-white hover:bg-red-700',
-    enlace: 'text-blue-600 hover:underline px-0 py-0',
-    enlacePeligro: 'text-red-600 hover:underline px-0 py-0',
+    primario:      'bg-[#0f6fba] text-white hover:bg-[#0a5a9c] focus:ring-[#0f6fba] shadow-sm',
+    suave:         'bg-slate-100 text-slate-700 hover:bg-slate-200 focus:ring-slate-400',
+    peligro:       'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 shadow-sm',
+    enlace:        'text-[#0f6fba] hover:underline px-0 py-0 focus:ring-0',
+    enlacePeligro: 'text-red-600 hover:underline px-0 py-0 focus:ring-0',
+    fantasma:      'border border-slate-300 text-slate-700 hover:bg-slate-50 focus:ring-slate-400',
   };
   return (
-    <button type={type} disabled={disabled} onClick={onClick} className={`${base} ${variantes[variante]} ${className}`}>
+    <button type={type} disabled={disabled} onClick={onClick} className={`${base} ${variantes[variante] ?? variantes.primario} ${className}`}>
       {children}
     </button>
   );
@@ -32,15 +33,15 @@ export function Boton({ variante = 'primario', type = 'button', disabled, onClic
 
 export function Campo({ label, ayuda, children, className = '' }) {
   return (
-    <div className={`flex flex-col gap-1 ${className}`}>
-      {label && <label className="text-sm font-medium text-slate-700">{label}</label>}
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      {label && <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{label}</label>}
       {children}
-      {ayuda && <p className="text-xs text-slate-500">{ayuda}</p>}
+      {ayuda && <p className="text-xs text-slate-400">{ayuda}</p>}
     </div>
   );
 }
 
-const inputBase = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
+const inputBase = 'w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm bg-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0f6fba]/30 focus:border-[#0f6fba] transition-colors';
 export { inputBase };
 
 export function Input(props) {
@@ -56,7 +57,7 @@ export function Select({ children, ...props }) {
 }
 
 export function Textarea(props) {
-  return <textarea {...props} className={`${inputBase} ${props.className ?? ''} min-h-[80px]`} />;
+  return <textarea {...props} className={`${inputBase} ${props.className ?? ''} min-h-[80px] resize-none`} />;
 }
 
 export function Aviso({ error, ok, alerta, children }) {
@@ -64,11 +65,13 @@ export function Aviso({ error, ok, alerta, children }) {
   const estilos = error
     ? 'bg-red-50 border-red-200 text-red-700'
     : ok
-    ? 'bg-green-50 border-green-200 text-green-700'
+    ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
     : 'bg-amber-50 border-amber-200 text-amber-700';
+  const icono = error ? '✕' : ok ? '✓' : '!';
   return (
-    <div className={`border rounded-lg px-4 py-3 text-sm ${estilos}`}>
-      {children}
+    <div className={`flex items-start gap-2.5 border rounded-lg px-4 py-3 text-sm ${estilos}`}>
+      <span className="font-bold mt-0.5 shrink-0">{icono}</span>
+      <span>{children}</span>
     </div>
   );
 }
@@ -91,13 +94,18 @@ export function Modal({ abierto, onCerrar, titulo, children }) {
     <dialog
       ref={ref}
       onCancel={onCerrar}
-      className="rounded-xl shadow-2xl p-0 w-full max-w-lg backdrop:bg-black/40 open:flex open:flex-col"
+      className="m-auto rounded-2xl shadow-2xl p-0 w-full max-w-lg border border-slate-200 backdrop:bg-slate-900/50 open:flex open:flex-col"
     >
-      <div className="flex items-center justify-between p-5 border-b border-slate-200">
-        <h3 className="text-lg font-semibold">{titulo}</h3>
-        <button onClick={onCerrar} className="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50 rounded-t-2xl">
+        <h3 className="text-base font-semibold text-slate-800">{titulo}</h3>
+        <button
+          onClick={onCerrar}
+          className="w-7 h-7 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors text-lg leading-none"
+        >
+          &times;
+        </button>
       </div>
-      <div className="p-5 overflow-y-auto">
+      <div className="px-6 py-5 overflow-y-auto">
         {montado && children}
       </div>
     </dialog>
@@ -106,18 +114,18 @@ export function Modal({ abierto, onCerrar, titulo, children }) {
 
 export function Badge({ estado }) {
   const estilos = {
-    pendiente:  'bg-amber-100 text-amber-700',
-    confirmado: 'bg-green-100 text-green-700',
-    cancelado:  'bg-red-100 text-red-700',
-    ausente:    'bg-slate-100 text-slate-600',
-    atendido:   'bg-blue-100 text-blue-700',
+    pendiente:  'bg-amber-50 text-amber-700 border border-amber-200',
+    confirmado: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+    cancelado:  'bg-red-50 text-red-600 border border-red-200',
+    ausente:    'bg-slate-100 text-slate-500 border border-slate-200',
+    atendido:   'bg-blue-50 text-blue-700 border border-blue-200',
   };
   const labels = {
     pendiente: 'Pendiente', confirmado: 'Confirmado', cancelado: 'Cancelado',
     ausente: 'Ausente', atendido: 'Atendido',
   };
   return (
-    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${estilos[estado] ?? 'bg-slate-100'}`}>
+    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${estilos[estado] ?? 'bg-slate-100 text-slate-500'}`}>
       {labels[estado] ?? estado}
     </span>
   );
@@ -125,8 +133,8 @@ export function Badge({ estado }) {
 
 export function Spinner() {
   return (
-    <div className="flex justify-center py-8">
-      <div className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+    <div className="flex justify-center py-12">
+      <div className="w-7 h-7 border-[3px] border-slate-200 border-t-[#0f6fba] rounded-full animate-spin" />
     </div>
   );
 }
