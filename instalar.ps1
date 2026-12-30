@@ -254,14 +254,14 @@ $logDir = if ($Carpeta) { "$Carpeta\data" } else { 'C:\pulso\data' }
 if ($DesdeExe -or $DesdeApp) {
   $null = New-Item -ItemType Directory -Force $logDir
   $log = "$logDir\instalacion.log"
-  Start-Transcript -Path $log -Force | Out-Null
+  try { Start-Transcript -Path $log -Force | Out-Null } catch {}
 }
 try {
   Install-Pulso
 } catch {
   Write-Host "`nNo se pudo completar: $($_.Exception.Message)" -ForegroundColor Red
-  if ($DesdeExe -or $DesdeApp) { Stop-Transcript | Out-Null }
+  if ($DesdeExe -or $DesdeApp) { try { Stop-Transcript | Out-Null } catch {} }
   if (-not $DesdeApp -and -not $DesdeExe) { pause }
   exit 1
 }
-if ($DesdeExe -or $DesdeApp) { Stop-Transcript | Out-Null }
+if ($DesdeExe -or $DesdeApp) { try { Stop-Transcript | Out-Null } catch {} }
