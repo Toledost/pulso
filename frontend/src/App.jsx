@@ -54,7 +54,7 @@ function Layout({ children }) {
   return (
     <div className="min-h-screen flex flex-col bg-slate-100">
       <FranjaDemo />
-      {usuario?.rol === 'superadmin' && <AvisoActualizacion />}
+      {['superadmin', 'admin'].includes(usuario?.rol) && <AvisoActualizacion />}
       <div className="flex flex-1 overflow-hidden">
         <aside className="w-60 bg-white border-r border-slate-200 flex flex-col shrink-0 shadow-sm">
           <div className="px-5 py-5 border-b border-slate-100">
@@ -77,11 +77,11 @@ function Layout({ children }) {
             <NavItem to="/agendas"        label="Agendas"        icono={iconos.agendas} />
             <NavItem to="/medicos"        label="Médicos"        icono={iconos.medicos} />
             <NavItem to="/especialidades" label="Especialidades" icono={iconos.especialidades} />
-            {usuario?.rol === 'superadmin' && (
+            {['superadmin', 'admin'].includes(usuario?.rol) && (
               <>
                 <div className="my-2 border-t border-slate-100" />
-                <NavItem to="/usuarios"     label="Usuarios"       icono={iconos.usuarios} />
-                <NavItem to="/actualizacion" label="Actualización"  icono={iconos.actualizacion} />
+                {usuario?.rol === 'superadmin' && <NavItem to="/usuarios" label="Usuarios" icono={iconos.usuarios} />}
+                <NavItem to="/actualizacion" label="Actualización" icono={iconos.actualizacion} />
               </>
             )}
           </nav>
@@ -150,7 +150,7 @@ export default function App() {
         <Route path="/especialidades" element={<Protegida><Especialidades /></Protegida>} />
         <Route path="/agendas" element={<Protegida><Agendas /></Protegida>} />
         <Route path="/usuarios" element={<Protegida roles={['superadmin']}><Usuarios /></Protegida>} />
-        <Route path="/actualizacion" element={<Protegida roles={['superadmin']}><Actualizacion /></Protegida>} />
+        <Route path="/actualizacion" element={<Protegida roles={['superadmin','admin']}><Actualizacion /></Protegida>} />
         <Route path="*" element={<Navigate to="/turnos" replace />} />
       </Routes>
     </Layout>
