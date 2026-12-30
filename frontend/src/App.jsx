@@ -11,6 +11,7 @@ import Agendas from './pages/Agendas.jsx';
 import Usuarios from './pages/Usuarios.jsx';
 import Actualizacion from './pages/Actualizacion.jsx';
 import { Spinner } from './components/ui.jsx';
+import { FranjaDemo } from './components/ModoDemo.jsx';
 
 function NavItem({ to, label }) {
   return (
@@ -23,7 +24,9 @@ function NavItem({ to, label }) {
 function Layout({ children }) {
   const { usuario, nombre_app, demo, version, salir } = useSesion();
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen flex flex-col">
+      <FranjaDemo />
+    <div className="flex flex-1">
       <aside className="w-56 bg-white border-r border-slate-200 flex flex-col shrink-0">
         <div className="p-4 border-b border-slate-200">
           <span className="font-bold text-blue-600 text-lg">{nombre_app}</span>
@@ -46,6 +49,7 @@ function Layout({ children }) {
         </div>
       </aside>
       <main className="flex-1 p-6 overflow-auto">{children}</main>
+    </div>
     </div>
   );
 }

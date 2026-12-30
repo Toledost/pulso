@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/cliente.js';
 import { Aviso, Boton, Tarjeta } from '../components/ui.jsx';
+import { OpcionesDemo } from '../components/ModoDemo.jsx';
 
 export default function Actualizacion() {
   const [estado, setEstado] = useState(null);
@@ -56,6 +57,13 @@ export default function Actualizacion() {
   return (
     <div className="max-w-lg">
       <h1 className="text-2xl font-bold text-slate-800 mb-6">Actualizacion</h1>
+
+      <Tarjeta titulo="Modo de datos" className="mb-4">
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-slate-600">Cambiar entre los datos reales y la demo.</p>
+          <OpcionesDemo />
+        </div>
+      </Tarjeta>
 
       <Tarjeta titulo="Version actual">
         <p className="text-slate-600">
