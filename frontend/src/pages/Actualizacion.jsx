@@ -65,7 +65,7 @@ function ModalActualizar({ nueva, onCerrar }) {
   }
 
   return (
-    <Modal titulo={`Actualizar a la versión ${nueva}`} onCerrar={() => !fase && onCerrar()}>
+    <Modal abierto titulo={`Actualizar a la versión ${nueva}`} onCerrar={() => !fase && onCerrar()}>
       {fase ? (
         <ProgresoActualizacion fase={fase} />
       ) : (
