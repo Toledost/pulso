@@ -2,6 +2,17 @@ import { ErrorApp } from '../utils/errores.js';
 import { id, texto } from '../utils/validar.js';
 import { enviarRecordatorio } from './whatsapp.js';
 
+export function diasDisponibles(db, medicoId, especialidadId) {
+  let q = `SELECT DISTINCT s.fecha FROM slots s
+    JOIN agendas a ON a.id = s.agenda_id
+    WHERE s.disponible = 1 AND s.fecha >= date('now','localtime') AND s.fecha <= date('now','localtime','+60 days')`;
+  const params = [];
+  if (medicoId)      { q += ' AND a.medico_id = ?';      params.push(medicoId); }
+  if (especialidadId){ q += ' AND a.especialidad_id = ?'; params.push(especialidadId); }
+  q += ' ORDER BY s.fecha';
+  return db.prepare(q).all(...params).map(r => r.fecha);
+}
+
 export function slotsPorFecha(db, fecha, medicoId, especialidadId) {
   let q = `SELECT s.*, a.medico_id, a.especialidad_id FROM slots s
     JOIN agendas a ON a.id = s.agenda_id

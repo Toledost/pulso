@@ -13,9 +13,11 @@ export default function NuevoTurno() {
   const [medicos, setMedicos] = useState([]);
   const [espId, setEspId] = useState('');
   const [medicoId, setMedicoId] = useState('');
-  const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]);
+  const [fecha, setFecha] = useState('');
   const [slots, setSlots] = useState([]);
   const [slot, setSlot] = useState(null);
+  const [diasDisp, setDiasDisp] = useState([]);
+  const [mesVista, setMesVista] = useState(() => { const h = new Date(); return { y: h.getFullYear(), m: h.getMonth() }; });
   const [motivo, setMotivo] = useState('');
   const [notas, setNotas] = useState('');
   const [error, setError] = useState('');
@@ -37,13 +39,29 @@ export default function NuevoTurno() {
     }, 300);
   }
 
-  async function cargarSlots() {
-    if (!fecha) return;
+  async function cargarDiasDisponibles() {
+    setDiasDisp([]);
+    setFecha('');
+    setSlots([]);
+    setSlot(null);
+    try {
+      const params = new URLSearchParams();
+      if (medicoId) params.set('medico_id', medicoId);
+      if (espId) params.set('especialidad_id', espId);
+      const data = await api.get(`/turnos/dias-disponibles?${params}`);
+      setDiasDisp(data);
+      if (data.length > 0) setFecha(data[0]);
+    } catch {}
+  }
+
+  async function cargarSlots(f) {
+    const d = f ?? fecha;
+    if (!d) return;
     setCargando(true);
     setSlots([]);
     setSlot(null);
     try {
-      const params = new URLSearchParams({ fecha });
+      const params = new URLSearchParams({ fecha: d });
       if (medicoId) params.set('medico_id', medicoId);
       if (espId) params.set('especialidad_id', espId);
       const data = await api.get(`/turnos/slots?${params}`);
@@ -55,7 +73,8 @@ export default function NuevoTurno() {
     }
   }
 
-  useEffect(() => { if (paso === 2) cargarSlots(); }, [paso, fecha, medicoId, espId]);
+  useEffect(() => { if (paso === 2) cargarDiasDisponibles(); }, [paso, medicoId, espId]);
+  useEffect(() => { if (paso === 2 && fecha) cargarSlots(); }, [fecha]);
 
   async function confirmar() {
     if (!slot || !paciente) return;
@@ -140,23 +159,29 @@ export default function NuevoTurno() {
                 </Select>
               </Campo>
             </div>
-            <Campo label="Fecha">
-              <Input type="date" value={fecha} onChange={e => setFecha(e.target.value)} />
-            </Campo>
+            <CalendarioDisponible diasDisp={diasDisp} fecha={fecha} mesVista={mesVista} setMesVista={setMesVista}
+              onSelect={d => setFecha(d)} />
 
-            {cargando ? <Spinner /> : slots.length === 0
-              ? <p className="text-slate-400 text-sm text-center py-4">Sin turnos disponibles para esta fecha</p>
-              : (
-                <div className="grid grid-cols-4 gap-2">
-                  {slots.map(s => (
-                    <button key={s.id} onClick={() => setSlot(s)}
-                      className={`py-2 px-3 rounded-lg text-sm font-medium border transition-colors ${slot?.id === s.id ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-200 hover:border-blue-400'}`}>
-                      {s.hora_inicio}
-                    </button>
-                  ))}
-                </div>
-              )
-            }
+            {fecha && (
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">
+                  Horarios disponibles — {formatFecha(fecha)}
+                </p>
+                {cargando ? <Spinner /> : slots.length === 0
+                  ? <p className="text-slate-400 text-sm py-2">Sin turnos disponibles para este día</p>
+                  : (
+                    <div className="grid grid-cols-4 gap-2">
+                      {slots.map(s => (
+                        <button key={s.id} onClick={() => setSlot(s)}
+                          className={`py-2 px-3 rounded-lg text-sm font-medium border transition-colors ${slot?.id === s.id ? 'bg-[#0f6fba] text-white border-[#0f6fba]' : 'border-slate-200 hover:border-[#0f6fba] hover:text-[#0f6fba]'}`}>
+                          {s.hora_inicio}
+                        </button>
+                      ))}
+                    </div>
+                  )
+                }
+              </div>
+            )}
             {slot && (
               <Boton onClick={() => setPaso(3)} className="self-end">Continuar →</Boton>
             )}
@@ -187,6 +212,76 @@ export default function NuevoTurno() {
             </div>
           </div>
         </Tarjeta>
+      )}
+    </div>
+  );
+}
+
+const DIAS_CORTOS = ['Do','Lu','Ma','Mi','Ju','Vi','Sá'];
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+function formatFecha(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${d} de ${MESES[m-1]} de ${y}`;
+}
+
+function CalendarioDisponible({ diasDisp, fecha, mesVista, setMesVista, onSelect }) {
+  const { y, m } = mesVista;
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const primerDia = new Date(y, m, 1).getDay();
+  const diasEnMes = new Date(y, m + 1, 0).getDate();
+  const dispSet = new Set(diasDisp);
+
+  function navMes(delta) {
+    setMesVista(prev => {
+      let nm = prev.m + delta, ny = prev.y;
+      if (nm > 11) { nm = 0; ny++; }
+      if (nm < 0)  { nm = 11; ny--; }
+      return { y: ny, m: nm };
+    });
+  }
+
+  const celdas = [];
+  for (let i = 0; i < primerDia; i++) celdas.push(null);
+  for (let d = 1; d <= diasEnMes; d++) celdas.push(d);
+
+  return (
+    <div className="border border-slate-200 rounded-xl overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50 border-b border-slate-200">
+        <button type="button" onClick={() => navMes(-1)} className="p-1 rounded hover:bg-slate-200 text-slate-500 transition-colors">
+          <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path fillRule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clipRule="evenodd"/></svg>
+        </button>
+        <span className="text-sm font-semibold text-slate-700">{MESES[m]} {y}</span>
+        <button type="button" onClick={() => navMes(1)} className="p-1 rounded hover:bg-slate-200 text-slate-500 transition-colors">
+          <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path fillRule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd"/></svg>
+        </button>
+      </div>
+      <div className="p-3">
+        <div className="grid grid-cols-7 mb-1">
+          {DIAS_CORTOS.map(d => <div key={d} className="text-center text-xs font-medium text-slate-400 py-1">{d}</div>)}
+        </div>
+        <div className="grid grid-cols-7 gap-0.5">
+          {celdas.map((d, i) => {
+            if (!d) return <div key={`e${i}`} />;
+            const iso = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const disp = dispSet.has(iso);
+            const sel = iso === fecha;
+            const pasado = new Date(y, m, d) < hoy;
+            return (
+              <button key={iso} type="button" disabled={!disp || pasado}
+                onClick={() => onSelect(iso)}
+                className={`aspect-square rounded-lg text-sm font-medium transition-colors flex items-center justify-center
+                  ${sel ? 'bg-[#0f6fba] text-white'
+                    : disp && !pasado ? 'bg-blue-50 text-[#0f6fba] hover:bg-blue-100 font-semibold'
+                    : 'text-slate-300 cursor-default'}`}>
+                {d}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {diasDisp.length === 0 && (
+        <p className="text-center text-xs text-slate-400 pb-3">Sin turnos disponibles en los próximos 60 días</p>
       )}
     </div>
   );

@@ -5,6 +5,11 @@ import * as svc from '../servicios/turnos.js';
 export function crearRutasTurnos(db) {
   const r = Router();
 
+  r.get('/dias-disponibles', requiere('superadmin', 'admin', 'secretaria'), (req, res) => {
+    const { medico_id, especialidad_id } = req.query;
+    res.json(svc.diasDisponibles(db, medico_id ? Number(medico_id) : null, especialidad_id ? Number(especialidad_id) : null));
+  });
+
   r.get('/slots', requiere('superadmin', 'admin', 'secretaria'), (req, res) => {
     const { fecha, medico_id, especialidad_id } = req.query;
     res.json(svc.slotsPorFecha(db, fecha, medico_id ? Number(medico_id) : null, especialidad_id ? Number(especialidad_id) : null));
