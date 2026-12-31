@@ -118,6 +118,11 @@ function Copy-Codigo($destino) {
     if ($origen.TrimEnd('\') -ieq $destino) { return }
     robocopy $origen $destino /MIR /XD data node_modules node dist .git /XF .env /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "No se pudieron copiar los archivos a $destino" }
+    # Con -DesdeApp el dist ya viene compilado en el origen; copiarlo siempre.
+    if ($DesdeApp -and (Test-Path "$origen\frontend\dist")) {
+      robocopy "$origen\frontend\dist" "$destino\frontend\dist" /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+      if ($LASTEXITCODE -ge 8) { throw "No se pudo copiar el frontend compilado" }
+    }
   } finally {
     if ($temporal) { Remove-Item $temporal -Recurse -Force -ErrorAction SilentlyContinue }
   }
