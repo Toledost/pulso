@@ -4,6 +4,7 @@ import { Tarjeta, Boton, Campo, Input, Select, Aviso, Modal } from '../component
 import { useSesion } from '../context/Sesion.jsx';
 
 const DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const DIAS_CORTO = ['Do','Lu','Ma','Mi','Ju','Vi','Sá'];
 const DIAS_SEMANA = [1,2,3,4,5,6,0]; // orden lunes→domingo
 
 export default function Agendas() {
@@ -94,7 +95,7 @@ export default function Agendas() {
   const medicoSeleccionado = medicos.find(m => String(m.id) === String(form.medico_id));
   const especialidadesDelMedico = medicoSeleccionado
     ? especialidades.filter(e => (medicoSeleccionado.especialidad_ids ?? []).includes(e.id))
-    : especialidades;;
+    : especialidades;
 
   return (
     <div className="max-w-4xl mx-auto flex flex-col gap-4">
@@ -103,39 +104,14 @@ export default function Agendas() {
         <Boton onClick={() => abrir()}>+ Nueva agenda</Boton>
       </div>
 
-      <Tarjeta>
-        {lista.length === 0 ? <p className="text-slate-400 text-sm">Sin agendas configuradas</p> : (
-          <table className="w-full text-sm fichas">
-            <thead>
-              <tr className="text-left text-slate-500 border-b border-slate-100">
-                <th className="pb-2 pr-4">Médico</th>
-                <th className="pb-2 pr-4">Especialidad</th>
-                <th className="pb-2 pr-4">Día</th>
-                <th className="pb-2 pr-4">Horario</th>
-                <th className="pb-2 pr-4">Duración</th>
-                <th className="pb-2">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {lista.map(a => (
-                <tr key={a.id} className={a.activa ? '' : 'opacity-50'}>
-                  <td data-t="Médico" className="py-3 pr-4 font-medium">{a.medico}</td>
-                  <td data-t="Especialidad" className="py-3 pr-4">{a.especialidad}</td>
-                  <td data-t="Día" className="py-3 pr-4">{DIAS[a.dia_semana]}</td>
-                  <td data-t="Horario" className="py-3 pr-4">{a.hora_inicio} – {a.hora_fin}</td>
-                  <td data-t="Duración" className="py-3 pr-4">{a.duracion_turno} min</td>
-                  <td data-t="Acciones" className="py-3 flex gap-2">
-                    <Boton variante="suave" onClick={() => abrir(a)}>Editar</Boton>
-                    {puedeEliminar && <Boton variante="suave" onClick={() => desactivar(a)} className="text-red-600 hover:bg-red-50">Desactivar</Boton>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Tarjeta>
+      {lista.length === 0
+        ? <Tarjeta><p className="text-slate-400 text-sm">Sin agendas configuradas</p></Tarjeta>
+        : <GrupoAgendas lista={lista} puedeEliminar={puedeEliminar} onEditar={abrir} onDesactivar={desactivar} />
+      }
 
-      <Modal abierto={!!modal} onCerrar={() => setModal(null)} titulo={modal === 'nuevo' ? 'Nueva agenda' : 'Editar agenda'}>
+      {error && <Aviso error>{error}</Aviso>}
+
+      <Modal abierto={!!modal} onCerrar={() => { setModal(null); setError(''); }} titulo={modal === 'nuevo' ? 'Nueva agenda' : 'Editar agenda'}>
         <form onSubmit={guardar} className="flex flex-col gap-4">
           {error && <Aviso error>{error}</Aviso>}
           <div className="grid grid-cols-2 gap-3">
@@ -208,6 +184,70 @@ export default function Agendas() {
           </div>
         </form>
       </Modal>
+    </div>
+  );
+}
+
+function GrupoAgendas({ lista, puedeEliminar, onEditar, onDesactivar }) {
+  // Agrupar por médico+especialidad, luego por horario dentro de cada grupo
+  const grupos = [];
+  for (const a of lista) {
+    const key = `${a.medico_id}-${a.especialidad_id}`;
+    let g = grupos.find(g => g.key === key);
+    if (!g) { g = { key, medico: a.medico, especialidad: a.especialidad, franjas: [] }; grupos.push(g); }
+    // Agrupar dentro del grupo por horario+duración
+    const franja = g.franjas.find(f => f.hora_inicio === a.hora_inicio && f.hora_fin === a.hora_fin && f.duracion_turno === a.duracion_turno);
+    if (franja) franja.dias.push(a);
+    else g.franjas.push({ hora_inicio: a.hora_inicio, hora_fin: a.hora_fin, duracion_turno: a.duracion_turno, dias: [a] });
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {grupos.map(g => (
+        <div key={g.key} className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+          <div className="px-5 py-3 bg-slate-50 border-b border-slate-100 flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-[#0f6fba]/10 flex items-center justify-center shrink-0">
+              <span className="text-[#0f6fba] font-bold text-sm">{g.medico[0]?.toUpperCase()}</span>
+            </div>
+            <div>
+              <p className="font-semibold text-slate-800 text-sm">{g.medico}</p>
+              <p className="text-xs text-slate-500">{g.especialidad}</p>
+            </div>
+          </div>
+          <div className="divide-y divide-slate-50">
+            {g.franjas.map((f, fi) => (
+              <div key={fi} className="px-5 py-3 flex items-center gap-4 flex-wrap">
+                <div className="flex gap-1 flex-wrap">
+                  {[1,2,3,4,5,6,0].map(d => {
+                    const agenda = f.dias.find(a => a.dia_semana === d);
+                    return agenda ? (
+                      <span key={d} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${agenda.activa ? 'bg-blue-50 text-[#0f6fba] border-blue-200' : 'bg-slate-50 text-slate-400 border-slate-200 line-through'}`}>
+                        {DIAS_CORTO[d]}
+                      </span>
+                    ) : (
+                      <span key={d} className="inline-flex items-center px-2 py-0.5 rounded-md text-xs text-slate-200 border border-transparent">{DIAS_CORTO[d]}</span>
+                    );
+                  })}
+                </div>
+                <div className="text-sm text-slate-600 font-medium">{f.hora_inicio} – {f.hora_fin}</div>
+                <div className="text-xs text-slate-400">{f.duracion_turno} min por turno</div>
+                <div className="ml-auto flex gap-1 flex-wrap">
+                  {f.dias.map(a => (
+                    <div key={a.id} className="flex gap-1">
+                      <button onClick={() => onEditar(a)} className="text-xs px-2 py-1 rounded border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors">
+                        {DIAS[a.dia_semana]}
+                      </button>
+                      {puedeEliminar && (
+                        <button onClick={() => onDesactivar(a)} className="text-xs px-2 py-1 rounded border border-slate-100 text-red-400 hover:bg-red-50 hover:border-red-200 transition-colors">✕</button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
