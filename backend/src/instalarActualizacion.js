@@ -47,10 +47,12 @@ async function main() {
   }
 
   log('Instalacion ok. Iniciando servidor nuevo...');
-  // Usar el node bundleado para lanzar lanzar.js directamente, sin depender de cmd ni bat
-  spawn(nodeBin, ['backend\\src\\lanzar.js', '--sin-navegador'], {
-    cwd: destino, detached: true, stdio: 'ignore',
-  }).unref();
+  // Start-Process es más confiable que spawn detached en Windows para procesos que sobreviven al padre
+  const r2 = correr('powershell', [
+    '-NoProfile', '-WindowStyle', 'Hidden',
+    '-Command', `Start-Process -FilePath "${nodeBin}" -ArgumentList "backend\\src\\lanzar.js","--sin-navegador" -WorkingDirectory "${destino}" -WindowStyle Hidden`,
+  ], destino);
+  if (r2.stderr) log('STDERR reinicio: ' + r2.stderr);
 
   log('Servidor iniciado. instalarActualizacion termina.');
 }
