@@ -214,7 +214,7 @@ function Install-Pulso {
   Copy-Codigo $destino
   Push-Location $destino
   try {
-    if (-not $DesdeExe) {
+    if (-not $DesdeExe -and -not $DesdeApp) {
       Invoke-Paso 'Instalando componentes (puede tardar unos minutos)...' { npm.cmd install --no-fund --no-audit }
       Invoke-Paso 'Preparando la interfaz...' { npm.cmd run build }
     }
