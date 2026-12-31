@@ -25,6 +25,11 @@ export function crear(db, datos) {
     throw new ErrorApp(400, 'La hora de inicio debe ser anterior a la hora de fin');
   }
 
+  const solapada = db.prepare(`SELECT id FROM agendas
+    WHERE medico_id = ? AND dia_semana = ? AND activa = 1
+    AND hora_inicio < ? AND hora_fin > ?`).get(medico_id, dia_semana, hora_fin, hora_inicio);
+  if (solapada) throw new ErrorApp(409, 'Ya existe una agenda para ese médico en ese día con horario superpuesto.');
+
   const r = db.prepare(`INSERT INTO agendas (medico_id, especialidad_id, dia_semana, hora_inicio, hora_fin, duracion_turno, vigencia_desde, vigencia_hasta)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(medico_id, especialidad_id, dia_semana, hora_inicio, hora_fin, duracion_turno,
     datos.vigencia_desde ?? null, datos.vigencia_hasta ?? null);

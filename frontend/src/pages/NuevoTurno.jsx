@@ -246,19 +246,19 @@ function CalendarioDisponible({ diasDisp, fecha, mesVista, setMesVista, onSelect
   for (let d = 1; d <= diasEnMes; d++) celdas.push(d);
 
   return (
-    <div className="border border-slate-200 rounded-xl overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50 border-b border-slate-200">
-        <button type="button" onClick={() => navMes(-1)} className="p-1 rounded hover:bg-slate-200 text-slate-500 transition-colors">
-          <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path fillRule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clipRule="evenodd"/></svg>
+    <div className="border border-slate-200 rounded-xl overflow-hidden max-w-xs">
+      <div className="flex items-center justify-between px-3 py-2 bg-slate-50 border-b border-slate-200">
+        <button type="button" onClick={() => navMes(-1)} className="p-0.5 rounded hover:bg-slate-200 text-slate-500 transition-colors">
+          <svg viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5"><path fillRule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clipRule="evenodd"/></svg>
         </button>
-        <span className="text-sm font-semibold text-slate-700">{MESES[m]} {y}</span>
-        <button type="button" onClick={() => navMes(1)} className="p-1 rounded hover:bg-slate-200 text-slate-500 transition-colors">
-          <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path fillRule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd"/></svg>
+        <span className="text-xs font-semibold text-slate-700">{MESES[m]} {y}</span>
+        <button type="button" onClick={() => navMes(1)} className="p-0.5 rounded hover:bg-slate-200 text-slate-500 transition-colors">
+          <svg viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5"><path fillRule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd"/></svg>
         </button>
       </div>
-      <div className="p-3">
-        <div className="grid grid-cols-7 mb-1">
-          {DIAS_CORTOS.map(d => <div key={d} className="text-center text-xs font-medium text-slate-400 py-1">{d}</div>)}
+      <div className="p-2">
+        <div className="grid grid-cols-7 mb-0.5">
+          {DIAS_CORTOS.map(d => <div key={d} className="text-center text-[10px] font-medium text-slate-400 py-0.5">{d}</div>)}
         </div>
         <div className="grid grid-cols-7 gap-0.5">
           {celdas.map((d, i) => {
@@ -270,7 +270,7 @@ function CalendarioDisponible({ diasDisp, fecha, mesVista, setMesVista, onSelect
             return (
               <button key={iso} type="button" disabled={!disp || pasado}
                 onClick={() => onSelect(iso)}
-                className={`aspect-square rounded-lg text-sm font-medium transition-colors flex items-center justify-center
+                className={`aspect-square rounded text-xs font-medium transition-colors flex items-center justify-center
                   ${sel ? 'bg-[#0f6fba] text-white'
                     : disp && !pasado ? 'bg-blue-50 text-[#0f6fba] hover:bg-blue-100 font-semibold'
                     : 'text-slate-300 cursor-default'}`}>
