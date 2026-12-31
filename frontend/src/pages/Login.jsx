@@ -42,7 +42,6 @@ export default function Login() {
             Administrá turnos, pacientes y profesionales desde un solo lugar. Rápido, seguro y sin conexión a internet.
           </p>
         </div>
-        <p className="text-blue-200 text-xs">toledo.st</p>
       </div>
 
       <div className="flex-1 flex items-center justify-center p-8">
@@ -80,13 +79,13 @@ export default function Login() {
                 {cargando ? 'Ingresando...' : 'Ingresar'}
               </Boton>
             </form>
+
+            <div className="mt-6 pt-5 border-t border-slate-100 text-center">
+              <p className="text-xs text-slate-400">Desarrollado por @toledo.st</p>
+              <p className="font-serif text-xs font-black tracking-[2px] text-slate-300 mt-0.5">[ST+NB]</p>
+            </div>
           </div>
         </div>
-
-        <footer className="mt-8 text-center text-xs text-slate-400">
-          <p>Desarrollado por @toledo.st</p>
-          <p className="mt-1 font-serif text-sm font-black tracking-[2px]">[ST+NB]</p>
-        </footer>
       </div>
     </div>
   );
