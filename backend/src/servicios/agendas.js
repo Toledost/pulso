@@ -39,6 +39,16 @@ export function crear(db, datos) {
   return { id: aId };
 }
 
+export function desactivar(db, aId) {
+  id(aId);
+  const a = db.prepare('SELECT id FROM agendas WHERE id = ?').get(aId);
+  if (!a) throw new ErrorApp(404, 'Agenda no encontrada');
+  db.prepare(`UPDATE agendas SET activa = 0, actualizado_en = datetime('now','localtime') WHERE id = ?`).run(aId);
+  // Liberar slots futuros sin turno asignado
+  db.prepare(`DELETE FROM slots WHERE agenda_id = ? AND disponible = 1 AND fecha >= date('now','localtime')`).run(aId);
+  return { ok: true };
+}
+
 export function actualizar(db, aId, datos) {
   id(aId);
   const a = db.prepare('SELECT id FROM agendas WHERE id = ?').get(aId);

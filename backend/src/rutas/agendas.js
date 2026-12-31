@@ -17,6 +17,10 @@ export function crearRutasAgendas(db) {
     res.json(svc.actualizar(db, req.params.id, req.body));
   });
 
+  r.delete('/:id', requiere('superadmin', 'admin'), (req, res) => {
+    res.json(svc.desactivar(db, req.params.id));
+  });
+
   r.post('/:id/generar-slots', requiere('superadmin', 'admin'), (req, res) => {
     const n = svc.generarSlots(db, Number(req.params.id));
     res.json({ slots_generados: n });

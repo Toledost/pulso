@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
 import { api } from '../api/cliente.js';
 import { Tarjeta, Boton, Campo, Input, Select, Aviso, Modal } from '../components/ui.jsx';
+import { useSesion } from '../context/Sesion.jsx';
 
 const DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const DIAS_SEMANA = [1,2,3,4,5,6,0]; // orden lunes→domingo
 
 export default function Agendas() {
+  const { usuario } = useSesion();
+  const puedeEliminar = ['superadmin', 'admin'].includes(usuario?.rol);
   const [lista, setLista] = useState([]);
   const [medicos, setMedicos] = useState([]);
   const [especialidades, setEspecialidades] = useState([]);
@@ -43,6 +46,16 @@ export default function Agendas() {
         dias_semana: dias.includes(dia) ? (dias.length > 1 ? dias.filter(d => d !== dia) : dias) : [...dias, dia],
       };
     });
+  }
+
+  async function desactivar(a) {
+    if (!confirm(`¿Desactivar la agenda de ${a.medico} (${DIAS[a.dia_semana]})?`)) return;
+    try {
+      await api.borrar(`/agendas/${a.id}`);
+      cargar();
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   async function guardar(e) {
@@ -111,8 +124,9 @@ export default function Agendas() {
                   <td data-t="Día" className="py-3 pr-4">{DIAS[a.dia_semana]}</td>
                   <td data-t="Horario" className="py-3 pr-4">{a.hora_inicio} – {a.hora_fin}</td>
                   <td data-t="Duración" className="py-3 pr-4">{a.duracion_turno} min</td>
-                  <td data-t="Acciones" className="py-3">
+                  <td data-t="Acciones" className="py-3 flex gap-2">
                     <Boton variante="suave" onClick={() => abrir(a)}>Editar</Boton>
+                    {puedeEliminar && <Boton variante="suave" onClick={() => desactivar(a)} className="text-red-600 hover:bg-red-50">Desactivar</Boton>}
                   </td>
                 </tr>
               ))}
