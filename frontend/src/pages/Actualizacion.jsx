@@ -18,7 +18,10 @@ async function seguir(versionAnterior, setFase) {
       if (e.fase) setFase(e.fase);
       else if (reiniciando) break;
     } catch (err) {
-      if (err.codigo) throw err;
+      // 401 = servidor vivo pero sesión expiró tras reinicio → recargar
+      if (err.status === 401) return;
+      // otros errores con codigo (403, etc.) son inesperados
+      if (err.codigo && err.status !== 401) throw err;
       reiniciando = true;
       setFase('reiniciando');
     }
